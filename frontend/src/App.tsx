@@ -17,6 +17,9 @@ import {
   type IncidentActivity,
   type Notification,
 } from "./api/incidents";
+import Login from "./components/Login";
+import Register from "./components/Register";
+import { getAuthToken, clearAuthSession } from "./api/authStorage";
 import "./App.css";
 
 const emptyForm: CreateIncidentRequest = {
@@ -27,7 +30,7 @@ const emptyForm: CreateIncidentRequest = {
   priority: "MEDIUM",
 };
 
-function App() {
+function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [activities, setActivities] = useState<IncidentActivity[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(
@@ -563,6 +566,10 @@ function App() {
             <span>Total incidents</span>
             <strong>{incidents.length}</strong>
           </div>
+
+          <button type="button" className="logout-button" onClick={onLogout}>
+            Logout
+          </button>
         </div>
       </header>
 
@@ -1157,6 +1164,39 @@ function App() {
       )}
     </main>
   );
+}
+
+function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => Boolean(getAuthToken()),
+  );
+  const [authPage, setAuthPage] = useState<"login" | "register">("login");
+
+  function handleLogout() {
+    clearAuthSession();
+    setIsAuthenticated(false);
+    setAuthPage("login");
+  }
+
+  if (!isAuthenticated) {
+    if (authPage === "register") {
+      return (
+        <Register
+          onRegisterSuccess={() => setIsAuthenticated(true)}
+          onSwitchToLogin={() => setAuthPage("login")}
+        />
+      );
+    }
+
+    return (
+      <Login
+        onLoginSuccess={() => setIsAuthenticated(true)}
+        onSwitchToRegister={() => setAuthPage("register")}
+      />
+    );
+  }
+
+  return <Dashboard onLogout={handleLogout} />;
 }
 
 export default App;

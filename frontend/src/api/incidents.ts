@@ -1,3 +1,6 @@
+
+import { getAuthToken } from "./authStorage";
+
 export interface Incident {
   id: number;
   title: string;
@@ -26,9 +29,21 @@ export interface CreateIncidentRequest {
 }
 
 const API_BASE_URL = "http://localhost:8080/api/incidents";
+const BASE_URL = "http://localhost:8080";
+
+function authHeaders(): HeadersInit {
+  const token = getAuthToken();
+
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export async function getIncidents(): Promise<Incident[]> {
-  const response = await fetch(API_BASE_URL);
+  const response = await fetch(API_BASE_URL, {
+    headers: authHeaders(),
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch incidents: ${response.status}`);
@@ -42,9 +57,7 @@ export async function createIncident(
 ): Promise<Incident> {
   const response = await fetch(API_BASE_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authHeaders(),
     body: JSON.stringify(incident),
   });
 
@@ -62,9 +75,7 @@ export async function updateIncidentStatus(
 ): Promise<Incident> {
   const response = await fetch(`${API_BASE_URL}/${id}/status`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authHeaders(),
     body: JSON.stringify({ status }),
   });
 
@@ -93,7 +104,10 @@ export async function getIncidentActivities(
   incidentId: number,
 ): Promise<IncidentActivity[]> {
   const response = await fetch(
-    `http://localhost:8080/api/incidents/${incidentId}/activities`,
+    `${BASE_URL}/api/incidents/${incidentId}/activities`,
+    {
+      headers: authHeaders(),
+    },
   );
 
   if (!response.ok) {
@@ -110,8 +124,11 @@ export interface TeamMember {
   role: string;
   createdAt: string;
 }
+
 export async function getTeamMembers(): Promise<TeamMember[]> {
-  const response = await fetch("http://localhost:8080/api/team-members");
+  const response = await fetch(`${BASE_URL}/api/team-members`, {
+    headers: authHeaders(),
+  });
 
   if (!response.ok) {
     throw new Error("Failed to fetch team members");
@@ -119,17 +136,16 @@ export async function getTeamMembers(): Promise<TeamMember[]> {
 
   return response.json();
 }
+
 export async function assignIncident(
   incidentId: number,
   teamMemberId: number,
 ): Promise<Incident> {
   const response = await fetch(
-    `http://localhost:8080/api/incidents/${incidentId}/assign`,
+    `${BASE_URL}/api/incidents/${incidentId}/assign`,
     {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: authHeaders(),
       body: JSON.stringify({ teamMemberId }),
     },
   );
@@ -149,12 +165,10 @@ export async function recommendIncidentAssignee(
   incident: Incident,
 ): Promise<string> {
   const response = await fetch(
-    "http://localhost:8080/api/ai/recommend-assignee",
+    `${BASE_URL}/api/ai/recommend-assignee`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: authHeaders(),
       body: JSON.stringify({
         title: incident.title,
         description: incident.description,
@@ -184,13 +198,16 @@ export interface Notification {
   createdAt: string;
 }
 
-const NOTIFICATIONS_API_URL = "http://localhost:8080/api/notifications";
+const NOTIFICATIONS_API_URL = `${BASE_URL}/api/notifications`;
 
 export async function getNotifications(
   recipientId: number,
 ): Promise<Notification[]> {
   const response = await fetch(
     `${NOTIFICATIONS_API_URL}?recipientId=${recipientId}`,
+    {
+      headers: authHeaders(),
+    },
   );
 
   if (!response.ok) {
@@ -205,6 +222,9 @@ export async function getUnreadNotificationCount(
 ): Promise<number> {
   const response = await fetch(
     `${NOTIFICATIONS_API_URL}/unread/count?recipientId=${recipientId}`,
+    {
+      headers: authHeaders(),
+    },
   );
 
   if (!response.ok) {
@@ -221,6 +241,7 @@ export async function markNotificationAsRead(
     `${NOTIFICATIONS_API_URL}/${notificationId}/read`,
     {
       method: "PATCH",
+      headers: authHeaders(),
     },
   );
 
@@ -236,6 +257,7 @@ export async function markAllNotificationsAsRead(
     `${NOTIFICATIONS_API_URL}/read-all?recipientId=${recipientId}`,
     {
       method: "PATCH",
+      headers: authHeaders(),
     },
   );
 
