@@ -1,3 +1,4 @@
+
 package opspilot_backend.auth.config;
 
 import opspilot_backend.auth.service.CustomUserDetailsService;
@@ -9,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +22,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+@EnableMethodSecurity
 @Configuration
 public class SecurityConfig {
 
@@ -50,8 +53,18 @@ public class SecurityConfig {
                     )
             )
             .authorizeHttpRequests(auth -> auth
+
                     .requestMatchers("/api/auth/**").permitAll()
+
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                    .requestMatchers(
+                            HttpMethod.DELETE,
+                            "/api/incidents/**"
+                    ).hasRole("ADMIN")
+
+                    .requestMatchers("/api/**").authenticated()
+
                     .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

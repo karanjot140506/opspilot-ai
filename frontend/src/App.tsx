@@ -19,7 +19,12 @@ import {
 } from "./api/incidents";
 import Login from "./components/Login";
 import Register from "./components/Register";
-import { getAuthToken, clearAuthSession } from "./api/authStorage";
+import AdminUsers from "./components/AdminUsers";
+import {
+  getAuthToken,
+  getCurrentUser,
+  clearAuthSession,
+} from "./api/authStorage";
 import "./App.css";
 
 const emptyForm: CreateIncidentRequest = {
@@ -30,7 +35,15 @@ const emptyForm: CreateIncidentRequest = {
   priority: "MEDIUM",
 };
 
-function Dashboard({ onLogout }: { onLogout: () => void }) {
+function Dashboard({
+  onLogout,
+  onOpenAdminUsers,
+  userRole,
+}: {
+  onLogout: () => void;
+  onOpenAdminUsers: () => void;
+  userRole: string;
+}) {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [activities, setActivities] = useState<IncidentActivity[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(
@@ -549,6 +562,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
 
         <div className="header-actions">
+          {userRole === "ADMIN" && (
+            <button type="button" onClick={onOpenAdminUsers}>
+              Manage Users
+            </button>
+          )}
+
           <button
             className="notification-bell"
             onClick={() => setNotificationPanelOpen(!notificationPanelOpen)}
@@ -1167,15 +1186,19 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 }
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => Boolean(getAuthToken()),
+  const [isAuthenticated, setIsAuthenticated] = useState(() =>
+    Boolean(getAuthToken()),
   );
   const [authPage, setAuthPage] = useState<"login" | "register">("login");
+  const [showAdminUsers, setShowAdminUsers] = useState(false);
+
+  const currentUser = getCurrentUser();
 
   function handleLogout() {
     clearAuthSession();
     setIsAuthenticated(false);
     setAuthPage("login");
+    setShowAdminUsers(false);
   }
 
   if (!isAuthenticated) {
@@ -1196,7 +1219,22 @@ function App() {
     );
   }
 
-  return <Dashboard onLogout={handleLogout} />;
+  if (showAdminUsers && currentUser?.role === "ADMIN") {
+    return (
+      <AdminUsers
+        onBack={() => setShowAdminUsers(false)}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  return (
+    <Dashboard
+      onLogout={handleLogout}
+      userRole={currentUser?.role ?? ""}
+      onOpenAdminUsers={() => setShowAdminUsers(true)}
+    />
+  );
 }
 
 export default App;
