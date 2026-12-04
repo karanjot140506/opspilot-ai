@@ -1,0 +1,78 @@
+
+package opspilot_backend.ai.service;
+
+import opspilot_backend.ai.repository.KnowledgeSearchRepository.KnowledgeSearchResult;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class KnowledgeAnswerService {
+
+    private final ChatClient chatClient;
+    private final KnowledgeSearchService searchService;
+
+    public KnowledgeAnswerService(
+            ChatClient.Builder chatClientBuilder,
+            KnowledgeSearchService searchService) {
+
+        this.chatClient = chatClientBuilder.build();
+        this.searchService = searchService;
+    }
+
+    public String askQuestion(String question) {
+
+        List<KnowledgeSearchResult> results =
+                searchService.search(question, 5);
+
+        if (results.isEmpty()) {
+            return "I could not find relevant information in the OpsPilot knowledge base. Please upload relevant documentation or historical incidents.";
+        }
+
+        String context = results.stream()
+                .map(result -> """
+                        Source: %s
+                        Chunk: %d
+                        Content: %s
+                        """.formatted(
+                        result.documentTitle(),
+                        result.chunkIndex(),
+                        result.content()
+                ))
+                .collect(Collectors.joining("\n---\n"));
+
+        return chatClient.prompt()
+                .system("""
+                        You are OpsPilot AI, an expert IT operations
+                        and Site Reliability Engineering assistant.
+
+                        Answer questions using ONLY the supplied
+                        knowledge base context.
+
+                        Rules:
+                        1. Do not invent facts or troubleshooting steps.
+                        2. If the context does not contain enough
+                           information, clearly say so.
+                        3. Give practical, structured answers.
+                        4. Mention the source document names.
+                        5. Clearly distinguish documented facts
+                           from information that is unavailable.
+                        """)
+                .user("""
+                        Knowledge base context:
+
+                        %s
+
+                        User question:
+                        %s
+
+                        Provide an accurate answer based only
+                        on the supplied context.
+                        """.formatted(context, question))
+                .call()
+                .content();
+    }
+}

@@ -20,6 +20,7 @@ import {
 import Login from "./components/Login";
 import Register from "./components/Register";
 import AdminUsers from "./components/AdminUsers";
+import AIAssistant from "./components/AIAssistant";
 import {
   getAuthToken,
   getCurrentUser,
@@ -38,10 +39,12 @@ const emptyForm: CreateIncidentRequest = {
 function Dashboard({
   onLogout,
   onOpenAdminUsers,
+  onOpenAIAssistant,
   userRole,
 }: {
   onLogout: () => void;
   onOpenAdminUsers: () => void;
+  onOpenAIAssistant: () => void;
   userRole: string;
 }) {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -562,6 +565,9 @@ function Dashboard({
         </div>
 
         <div className="header-actions">
+          <button type="button" onClick={onOpenAIAssistant}>
+            ✦ AI Assistant
+          </button>
           {userRole === "ADMIN" && (
             <button type="button" onClick={onOpenAdminUsers}>
               Manage Users
@@ -1191,7 +1197,7 @@ function App() {
   );
   const [authPage, setAuthPage] = useState<"login" | "register">("login");
   const [showAdminUsers, setShowAdminUsers] = useState(false);
-
+  const [showAIAssistant, setShowAIAssistant] = useState(false);
   const currentUser = getCurrentUser();
 
   function handleLogout() {
@@ -1228,11 +1234,26 @@ function App() {
     );
   }
 
+  if (showAIAssistant) {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setShowAIAssistant(false)}
+      >
+        ← Back to Dashboard
+      </button>
+
+      <AIAssistant />
+    </div>
+  );
+}
   return (
     <Dashboard
       onLogout={handleLogout}
       userRole={currentUser?.role ?? ""}
       onOpenAdminUsers={() => setShowAdminUsers(true)}
+      onOpenAIAssistant={() => setShowAIAssistant(true)}
     />
   );
 }
