@@ -17,8 +17,10 @@ import {
   type IncidentActivity,
   type Notification,
 } from "./api/incidents";
+import { resolveIncident } from "./api/ai";
 import Login from "./components/Login";
 import Register from "./components/Register";
+import ReactMarkdown from "react-markdown";
 import AdminUsers from "./components/AdminUsers";
 import AIAssistant from "./components/AIAssistant";
 import {
@@ -52,6 +54,11 @@ function Dashboard({
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(
     null,
   );
+  const [resolutionLoading, setResolutionLoading] = useState(false);
+  const [resolutionIncidentId, setResolutionIncidentId] = useState<
+    number | null
+  >(null);
+  const [resolutionReport, setResolutionReport] = useState("");
   const [activityLoading, setActivityLoading] = useState(false);
   const [form, setForm] = useState<CreateIncidentRequest>(emptyForm);
   const [search, setSearch] = useState("");
@@ -470,6 +477,26 @@ function Dashboard({
       setRecommendationIncidentId(null);
     } finally {
       setRecommendationLoading(false);
+    }
+  }
+
+  async function handleResolveIncident(incidentId: number) {
+    setResolutionLoading(true);
+    setResolutionIncidentId(incidentId);
+    setResolutionReport("");
+    setError("");
+
+    try {
+      const report = await resolveIncident(incidentId);
+      setResolutionReport(report);
+    } catch (err: unknown) {
+      setResolutionReport(
+        err instanceof Error
+          ? err.message
+          : "Unable to generate AI resolution report.",
+      );
+    } finally {
+      setResolutionLoading(false);
     }
   }
 
@@ -1089,6 +1116,34 @@ function Dashboard({
                   )}
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={() => void handleResolveIncident(incident.id)}
+                disabled={resolutionLoading}
+              >
+                {resolutionLoading && resolutionIncidentId === incident.id
+                  ? "Generating Resolution..."
+                  : "✦ AI Resolve"}
+              </button>
+
+              {resolutionIncidentId === incident.id && (
+                <div className="ai-recommendation">
+                  <h4>✦ AI Incident Resolution Report</h4>
+
+                  {resolutionLoading ? (
+                    <p>
+                      OpsPilot AI is analyzing the incident and searching the
+                      knowledge base...
+                    </p>
+                  ) : (
+                    <div className="recommendation-text ai-resolution-markdown">
+                      <ReactMarkdown>{resolutionReport}</ReactMarkdown>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => void handleAcceptRecommendation(incident.id)}
@@ -1235,19 +1290,16 @@ function App() {
   }
 
   if (showAIAssistant) {
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setShowAIAssistant(false)}
-      >
-        ← Back to Dashboard
-      </button>
+    return (
+      <div>
+        <button type="button" onClick={() => setShowAIAssistant(false)}>
+          ← Back to Dashboard
+        </button>
 
-      <AIAssistant />
-    </div>
-  );
-}
+        <AIAssistant />
+      </div>
+    );
+  }
   return (
     <Dashboard
       onLogout={handleLogout}

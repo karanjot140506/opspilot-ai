@@ -1268,3 +1268,65 @@
 .admin-users-table th {
   color: #334155;
 }
+
+
+/* AI Incident Resolution Report */
+.ai-resolution-markdown {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.ai-resolution-markdown h1,
+.ai-resolution-markdown h2,
+.ai-resolution-markdown h3,
+.ai-resolution-markdown h4 {
+  color: #5eead4;
+  margin: 22px 0 10px;
+  font-weight: 700;
+}
+
+.ai-resolution-markdown h1 {
+  font-size: 1.5rem;
+}
+
+.ai-resolution-markdown h2 {
+  font-size: 1.25rem;
+}
+
+.ai-resolution-markdown h3,
+.ai-resolution-markdown h4 {
+  font-size: 1.05rem;
+}
+
+.ai-resolution-markdown p {
+  margin: 10px 0;
+}
+
+.ai-resolution-markdown ul,
+.ai-resolution-markdown ol {
+  padding-left: 25px;
+  margin: 12px 0;
+}
+
+.ai-resolution-markdown li {
+  margin-bottom: 8px;
+  padding-left: 4px;
+}
+
+.ai-resolution-markdown strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ai-resolution-markdown code {
+  background: rgba(45, 212, 191, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.ai-resolution-markdown blockquote {
+  border-left: 3px solid #2dd4bf;
+  padding-left: 14px;
+  margin: 14px 0;
+  color: #cbd5e1;
+}
