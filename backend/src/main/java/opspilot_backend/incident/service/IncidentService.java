@@ -148,9 +148,15 @@ public class IncidentService {
                         incident.setFirstResponseAt(OffsetDateTime.now());
                 }
 
-                // Record the resolution time
+                // Record resolution time when incident is resolved
                 if ("RESOLVED".equals(updatedStatus)) {
                         incident.setResolvedAt(OffsetDateTime.now());
+                }
+
+                // Clear resolution time when incident is reopened
+                if ("OPEN".equals(updatedStatus)
+                                && "RESOLVED".equals(oldStatus)) {
+                        incident.setResolvedAt(null);
                 }
 
                 incident.setStatus(updatedStatus);

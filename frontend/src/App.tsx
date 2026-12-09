@@ -4,6 +4,8 @@ import {
   createIncident,
   updateIncidentStatus,
   getIncidentActivities,
+  getIncidentComments,
+  addIncidentComment,
   getTeamMembers,
   assignIncident,
   recommendIncidentAssignee,
@@ -15,6 +17,7 @@ import {
   type TeamMember,
   type CreateIncidentRequest,
   type IncidentActivity,
+  type IncidentComment,
   type Notification,
 } from "./api/incidents";
 import { resolveIncident } from "./api/ai";
@@ -51,6 +54,11 @@ function Dashboard({
 }) {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [activities, setActivities] = useState<IncidentActivity[]>([]);
+  const [comments, setComments] = useState<IncidentComment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [commentLoading, setCommentLoading] = useState(false);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState("");
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(
     null,
   );
@@ -419,25 +427,66 @@ function Dashboard({
     if (selectedIncidentId === incidentId) {
       setSelectedIncidentId(null);
       setActivities([]);
+      setComments([]);
+      setCommentText("");
+      setCommentError("");
       return;
     }
 
     setSelectedIncidentId(incidentId);
     setActivities([]);
+    setComments([]);
+    setCommentText("");
+    setCommentError("");
     setActivityLoading(true);
+    setCommentLoading(true);
     setError("");
 
     try {
-      const data = await getIncidentActivities(incidentId);
-      setActivities(data);
+      const [activityData, commentData] = await Promise.all([
+        getIncidentActivities(incidentId),
+        getIncidentComments(incidentId),
+      ]);
+      setActivities(activityData);
+      setComments(commentData);
     } catch (err: unknown) {
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to load incident activities",
+          : "Failed to load incident activity and comments",
       );
     } finally {
       setActivityLoading(false);
+      setCommentLoading(false);
+    }
+  }
+
+  async function handleAddComment(incidentId: number) {
+    const content = commentText.trim();
+
+    if (!content) {
+      setCommentError("Please enter a comment.");
+      return;
+    }
+
+    if (content.length > 5000) {
+      setCommentError("Comment cannot exceed 5000 characters.");
+      return;
+    }
+
+    setCommentSubmitting(true);
+    setCommentError("");
+
+    try {
+      const savedComment = await addIncidentComment(incidentId, content);
+      setComments((current) => [...current, savedComment]);
+      setCommentText("");
+    } catch (err: unknown) {
+      setCommentError(
+        err instanceof Error ? err.message : "Failed to add comment.",
+      );
+    } finally {
+      setCommentSubmitting(false);
     }
   }
 
@@ -1161,27 +1210,75 @@ function Dashboard({
               </button>
 
               {selectedIncidentId === incident.id && (
-                <div className="activity-timeline">
-                  <h4>Activity Timeline</h4>
+                <>
+                  <div className="activity-timeline">
+                    <h4>Activity Timeline</h4>
 
-                  {activityLoading ? (
-                    <p>Loading activity...</p>
-                  ) : activities.length === 0 ? (
-                    <p>No activity recorded yet.</p>
-                  ) : (
-                    <ol>
-                      {activities.map((activity) => (
-                        <li key={activity.id}>
-                          <strong>{activity.action.replace(/_/g, " ")}</strong>
-                          <p>{activity.description}</p>
-                          <small>
-                            {new Date(activity.createdAt).toLocaleString()}
-                          </small>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
+                    {activityLoading ? (
+                      <p>Loading activity...</p>
+                    ) : activities.length === 0 ? (
+                      <p>No activity recorded yet.</p>
+                    ) : (
+                      <ol>
+                        {activities.map((activity) => (
+                          <li key={activity.id}>
+                            <strong>{activity.action.replace(/_/g, " ")}</strong>
+                            <p>{activity.description}</p>
+                            <small>
+                              {new Date(activity.createdAt).toLocaleString()}
+                            </small>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+
+                  <div className="activity-timeline incident-comments">
+                    <h4>Comments</h4>
+
+                    {commentLoading ? (
+                      <p>Loading comments...</p>
+                    ) : comments.length === 0 ? (
+                      <p>No comments yet. Start the discussion.</p>
+                    ) : (
+                      <ol className="comment-list">
+                        {comments.map((comment) => (
+                          <li key={comment.id}>
+                            <strong>{comment.authorName}</strong>
+                            <p>{comment.content}</p>
+                            <small>
+                              {new Date(comment.createdAt).toLocaleString()}
+                            </small>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+
+                    <form
+                      className="incident-comment-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleAddComment(incident.id);
+                      }}
+                    >
+                      <label htmlFor={`comment-${incident.id}`}>Add a comment</label>
+                      <textarea
+                        id={`comment-${incident.id}`}
+                        value={commentText}
+                        onChange={(event) => setCommentText(event.target.value)}
+                        placeholder="Share an update or investigation note..."
+                        maxLength={5000}
+                        rows={3}
+                        required
+                      />
+                      <small>{commentText.length}/5000 characters</small>
+                      {commentError && <p className="error">{commentError}</p>}
+                      <button type="submit" disabled={commentSubmitting || !commentText.trim()}>
+                        {commentSubmitting ? "Posting..." : "Post Comment"}
+                      </button>
+                    </form>
+                  </div>
+                </>
               )}
             </article>
           ))}

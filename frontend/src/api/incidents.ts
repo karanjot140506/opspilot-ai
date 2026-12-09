@@ -265,3 +265,53 @@ export async function markAllNotificationsAsRead(
     throw new Error("Failed to mark all notifications as read");
   }
 }
+
+
+export interface IncidentComment {
+  id: number;
+  incidentId: number;
+  userId: number;
+  authorName: string;
+  content: string;
+  createdAt: string;
+}
+
+const COMMENTS_API_URL = `${BASE_URL}/api/incidents`;
+
+export async function getIncidentComments(
+  incidentId: number,
+): Promise<IncidentComment[]> {
+  const response = await fetch(
+    `${COMMENTS_API_URL}/${incidentId}/comments`,
+    {
+      headers: authHeaders(),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch incident comments");
+  }
+
+  return response.json();
+}
+
+export async function addIncidentComment(
+  incidentId: number,
+  content: string,
+): Promise<IncidentComment> {
+  const response = await fetch(
+    `${COMMENTS_API_URL}/${incidentId}/comments`,
+    {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ content }),
+    },
+  );
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Failed to add incident comment");
+  }
+
+  return response.json();
+}

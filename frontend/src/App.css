@@ -1330,3 +1330,77 @@
   margin: 14px 0;
   color: #cbd5e1;
 }
+
+/* =====================================
+   Incident Comments UI
+===================================== */
+
+.incident-card [class*="comment"] {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.incident-card [class*="comment"] textarea,
+.incident-card textarea[placeholder*="comment"],
+.incident-card textarea[placeholder*="update"] {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 14px;
+  margin: 12px 0 8px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.incident-card textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.incident-card [class*="comment"] button {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.incident-card [class*="comment"] button:hover {
+  background: #1d4ed8;
+}
+
+.incident-card [class*="comment"] button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.incident-card [class*="comment"] small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .incident-card [class*="comment"] textarea {
+    min-height: 100px;
+  }
+
+  .incident-card [class*="comment"] button {
+    width: 100%;
+  }
+}
