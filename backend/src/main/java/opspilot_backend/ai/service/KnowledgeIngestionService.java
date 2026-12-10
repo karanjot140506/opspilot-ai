@@ -5,6 +5,7 @@ import opspilot_backend.ai.entity.KnowledgeDocument;
 import opspilot_backend.ai.repository.KnowledgeDocumentRepository;
 import opspilot_backend.ai.repository.KnowledgeChunkRepository;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -72,5 +73,29 @@ public class KnowledgeIngestionService {
         document.setStatus("COMPLETED");
 
         return documentRepository.save(document);
+    }
+
+    // Get all uploaded documents
+    @Transactional(readOnly = true)
+    public List<KnowledgeDocument> getAllDocuments() {
+
+        return documentRepository.findAll(
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+    }
+
+    // Delete a document and its associated chunks
+    @Transactional
+    public void deleteDocument(Long documentId) {
+
+        KnowledgeDocument document = documentRepository
+                .findById(documentId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Knowledge document not found: " + documentId
+                        )
+                );
+
+        documentRepository.delete(document);
     }
 }

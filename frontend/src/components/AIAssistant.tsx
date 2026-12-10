@@ -1,9 +1,14 @@
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   askKnowledgeQuestion,
   uploadKnowledgeDocument,
 } from "../api/knowledge";
+import {
+  getKnowledgeDocuments,
+  deleteKnowledgeDocument,
+  type KnowledgeDocument,
+} from "../api/incidents";
 import "./AIAssistant.css";
 
 interface Message {
@@ -25,7 +30,33 @@ export default function AIAssistant() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+
+  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [deletingDocumentId, setDeletingDocumentId] = useState<number | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function loadDocuments() {
+    setDocumentsLoading(true);
+
+    try {
+      const result = await getKnowledgeDocuments();
+      setDocuments(result);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load knowledge documents."
+      );
+    } finally {
+      setDocumentsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadDocuments();
+  }, []);
 
   async function handleAsk(value?: string) {
     const currentQuestion = (value ?? question).trim();
@@ -110,6 +141,8 @@ export default function AIAssistant() {
           content: `Successfully processed "${result.title}". Document ID: ${result.documentId}. You can now ask questions about its contents.`,
         },
       ]);
+
+      await loadDocuments();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Document upload failed."
@@ -117,6 +150,42 @@ export default function AIAssistant() {
     } finally {
       setUploading(false);
       event.target.value = "";
+    }
+  }
+
+  async function handleDeleteDocument(document: KnowledgeDocument) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${document.title}"? Its associated knowledge chunks and embeddings will also be deleted.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingDocumentId(document.id);
+    setError("");
+
+    try {
+      await deleteKnowledgeDocument(document.id);
+
+      setDocuments((previous) =>
+        previous.filter((item) => item.id !== document.id)
+      );
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: Date.now(),
+          role: "assistant",
+          content: `Knowledge document "${document.title}" was deleted successfully.`,
+        },
+      ]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete knowledge document."
+      );
+    } finally {
+      setDeletingDocumentId(null);
     }
   }
 
@@ -164,6 +233,67 @@ export default function AIAssistant() {
             />
 
             <span className="ai-file-hint">PDF or TXT · Maximum 10 MB</span>
+          </div>
+
+          <div className="ai-documents-section">
+            <div className="ai-documents-heading">
+              <h3>Uploaded Documents</h3>
+              <button
+                type="button"
+                onClick={() => void loadDocuments()}
+                disabled={documentsLoading}
+                className="ai-refresh-button"
+              >
+                {documentsLoading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
+
+            {documentsLoading && documents.length === 0 ? (
+              <p className="ai-documents-empty">Loading documents...</p>
+            ) : documents.length === 0 ? (
+              <p className="ai-documents-empty">
+                No documents uploaded yet.
+              </p>
+            ) : (
+              <div className="ai-document-list">
+                {documents.map((document) => (
+                  <div className="ai-document-item" key={document.id}>
+                    <div className="ai-document-info">
+                      <span className="ai-document-icon">📄</span>
+
+                      <div className="ai-document-details">
+                        <strong title={document.title}>
+                          {document.title}
+                        </strong>
+
+                        <span className="ai-document-status">
+                          {document.status}
+                        </span>
+
+                        <span className="ai-document-date">
+                          {new Date(document.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="ai-delete-document-button"
+                      onClick={() => void handleDeleteDocument(document)}
+                      disabled={
+                        deletingDocumentId === document.id ||
+                        document.status === "PROCESSING"
+                      }
+                      title="Delete document"
+                    >
+                      {deletingDocumentId === document.id
+                        ? "Deleting..."
+                        : "Delete"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="ai-sidebar-note">

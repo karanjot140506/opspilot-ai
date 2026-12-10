@@ -315,3 +315,52 @@ export async function addIncidentComment(
 
   return response.json();
 }
+
+
+
+// =====================================
+// Knowledge Document Management
+// =====================================
+
+export interface KnowledgeDocument {
+  id: number;
+  title: string;
+  fileName: string;
+  contentType: string | null;
+  sourceType: string;
+  status: string;
+  uploadedBy: number | null;
+  createdAt: string;
+}
+
+const KNOWLEDGE_API_URL = `${BASE_URL}/api/knowledge/documents`;
+
+export async function getKnowledgeDocuments(): Promise<KnowledgeDocument[]> {
+  const response = await fetch(KNOWLEDGE_API_URL, {
+    headers: authHeaders(),
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch knowledge documents");
+  }
+
+  return response.json();
+}
+
+export async function deleteKnowledgeDocument(
+  documentId: number,
+): Promise<void> {
+  const response = await fetch(
+    `${KNOWLEDGE_API_URL}/${documentId}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(),
+    },
+  );
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || "Failed to delete knowledge document");
+  }
+}
+

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -30,6 +31,7 @@ public class KnowledgeDocumentController {
         this.userRepository = userRepository;
     }
 
+    // Upload a knowledge document
     @PostMapping
     public ResponseEntity<?> uploadDocument(
             @RequestParam("file") MultipartFile file,
@@ -61,6 +63,38 @@ public class KnowledgeDocumentController {
         } catch (IOException exception) {
             return ResponseEntity.badRequest().body(
                     Map.of("error", "Unable to read uploaded document")
+            );
+        }
+    }
+
+    // Get all uploaded knowledge documents
+    @GetMapping
+    public ResponseEntity<List<KnowledgeDocument>> getAllDocuments() {
+
+        List<KnowledgeDocument> documents =
+                ingestionService.getAllDocuments();
+
+        return ResponseEntity.ok(documents);
+    }
+
+    // Delete a document and its associated chunks and embeddings
+    @DeleteMapping("/{documentId}")
+    public ResponseEntity<?> deleteDocument(
+            @PathVariable Long documentId) {
+
+        try {
+            ingestionService.deleteDocument(documentId);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message", "Knowledge document deleted successfully",
+                            "documentId", documentId
+                    )
+            );
+
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    Map.of("error", exception.getMessage())
             );
         }
     }
