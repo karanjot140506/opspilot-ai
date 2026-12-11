@@ -9,6 +9,7 @@ import opspilot_backend.team.entity.TeamMember;
 import opspilot_backend.team.service.TeamMemberService;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,6 +26,7 @@ public class TeamMemberController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public TeamMemberResponse createTeamMember(
             @Valid @RequestBody CreateTeamMemberRequest request) {

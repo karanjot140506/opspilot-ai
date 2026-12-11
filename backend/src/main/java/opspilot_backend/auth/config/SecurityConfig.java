@@ -58,6 +58,25 @@ public class SecurityConfig {
 
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                    .requestMatchers(HttpMethod.DELETE, "/api/knowledge/documents/**")
+                    .hasRole("ADMIN")
+
+                    .requestMatchers(HttpMethod.POST, "/api/knowledge/documents")
+                    .hasAnyRole("MANAGER", "ADMIN")
+
+                    .requestMatchers(HttpMethod.POST, "/api/team-members")
+                    .hasAnyRole("MANAGER", "ADMIN")
+
+                    .requestMatchers(HttpMethod.PATCH,
+                            "/api/incidents/*/assign",
+                            "/api/incidents/*/priority")
+                    .hasAnyRole("MANAGER", "ADMIN")
+
+                    .requestMatchers(HttpMethod.POST, "/api/ai/test-embedding")
+                    .hasRole("ADMIN")
+
                     .requestMatchers(
                             HttpMethod.DELETE,
                             "/api/incidents/**"

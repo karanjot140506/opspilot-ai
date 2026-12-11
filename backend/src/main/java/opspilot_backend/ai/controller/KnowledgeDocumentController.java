@@ -9,6 +9,7 @@ import opspilot_backend.auth.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,6 +34,7 @@ public class KnowledgeDocumentController {
 
     // Upload a knowledge document
     @PostMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<?> uploadDocument(
             @RequestParam("file") MultipartFile file,
             Authentication authentication) {
@@ -79,6 +81,7 @@ public class KnowledgeDocumentController {
 
     // Delete a document and its associated chunks and embeddings
     @DeleteMapping("/{documentId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteDocument(
             @PathVariable Long documentId) {
 

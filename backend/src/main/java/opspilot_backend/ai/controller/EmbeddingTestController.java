@@ -3,6 +3,7 @@ package opspilot_backend.ai.controller;
 
 import opspilot_backend.ai.service.EmbeddingService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -18,6 +19,7 @@ public class EmbeddingTestController {
     }
 
     @PostMapping("/test-embedding")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> testEmbedding(@RequestBody Map<String, String> request) {
 
         String text = request.get("text");

@@ -7,6 +7,7 @@ import opspilot_backend.incident.dto.IncidentResponse;
 import opspilot_backend.incident.entity.Incident;
 import opspilot_backend.incident.service.IncidentService;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -84,6 +85,7 @@ public class IncidentController {
     }
 
     @PatchMapping("/{id}/assign")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public IncidentResponse assignIncident(
             @PathVariable("id") Long id,
             @RequestBody Map<String, Long> request) {
@@ -98,6 +100,7 @@ public class IncidentController {
     }
 
     @PatchMapping("/{id}/priority")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public IncidentResponse updateIncidentPriority(
             @PathVariable("id") Long id,
             @RequestBody Map<String, String> request) {
