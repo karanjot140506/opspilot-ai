@@ -12,6 +12,16 @@ public class Incident {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version = 0L;
+
+    @Column(name = "escalation_exhausted", nullable = false)
+    private boolean escalationExhausted = false;
+
+    @Column(name = "escalation_last_at")
+    private OffsetDateTime escalationLastAt;
+
     @Column(name = "escalation_level", nullable = false)
     private Integer escalationLevel = 0;
 
@@ -60,6 +70,13 @@ public class Incident {
     public Long getId() {
         return id;
     }
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+    public boolean isEscalationExhausted() { return escalationExhausted; }
+    public void setEscalationExhausted(boolean escalationExhausted) { this.escalationExhausted = escalationExhausted; }
+    public OffsetDateTime getEscalationLastAt() { return escalationLastAt; }
+    public void setEscalationLastAt(OffsetDateTime escalationLastAt) { this.escalationLastAt = escalationLastAt; }
 
     public void setId(Long id) {
         this.id = id;

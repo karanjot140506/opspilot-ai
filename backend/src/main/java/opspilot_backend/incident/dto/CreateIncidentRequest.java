@@ -3,6 +3,7 @@ package opspilot_backend.incident.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public record CreateIncidentRequest(
 
@@ -14,6 +15,8 @@ public record CreateIncidentRequest(
         String description,
 
         @NotBlank(message = "Severity is required")
+        @Size(max = 20)
+        @Pattern(regexp = "(?i)\\s*(LOW|MEDIUM|HIGH|CRITICAL)\\s*", message = "Severity must be LOW, MEDIUM, HIGH, or CRITICAL")
         String severity,
 
         @NotBlank(message = "Service name is required")

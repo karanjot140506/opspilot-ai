@@ -1,0 +1,3 @@
+ALTER TABLE incidents ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE incidents ADD COLUMN escalation_exhausted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE incidents ADD COLUMN escalation_last_at TIMESTAMPTZ;

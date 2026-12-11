@@ -4,13 +4,15 @@ package opspilot_backend.incident.controller;
 import jakarta.validation.Valid;
 import opspilot_backend.incident.dto.CreateIncidentRequest;
 import opspilot_backend.incident.dto.IncidentResponse;
+import opspilot_backend.incident.dto.UpdateIncidentStatusRequest;
+import opspilot_backend.incident.dto.UpdateIncidentPriorityRequest;
+import opspilot_backend.incident.dto.AssignIncidentRequest;
 import opspilot_backend.incident.entity.Incident;
 import opspilot_backend.incident.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.List;
 
 @RestController
@@ -73,11 +75,11 @@ public class IncidentController {
     @PatchMapping("/{id}/status")
     public IncidentResponse updateIncidentStatus(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> request) {
+            @Valid @RequestBody UpdateIncidentStatusRequest request) {
 
         Incident updated = incidentService.updateIncidentStatus(
                 id,
-                request.get("status"));
+                request.status());
 
         return IncidentResponse.from(
                 updated,
@@ -88,11 +90,11 @@ public class IncidentController {
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public IncidentResponse assignIncident(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Long> request) {
+            @Valid @RequestBody AssignIncidentRequest request) {
 
         Incident updated = incidentService.assignIncident(
                 id,
-                request.get("teamMemberId"));
+                request.teamMemberId());
 
         return IncidentResponse.from(
                 updated,
@@ -103,11 +105,11 @@ public class IncidentController {
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public IncidentResponse updateIncidentPriority(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> request) {
+            @Valid @RequestBody UpdateIncidentPriorityRequest request) {
 
         Incident updated = incidentService.updateIncidentPriority(
                 id,
-                request.get("priority"));
+                request.priority());
 
         return IncidentResponse.from(
                 updated,

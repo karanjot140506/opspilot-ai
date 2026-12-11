@@ -1,41 +1,42 @@
 package opspilot_backend.incident.scheduler;
 
-import opspilot_backend.incident.entity.Incident;
 import opspilot_backend.incident.repository.IncidentRepository;
-import opspilot_backend.incident.service.IncidentService;
+import opspilot_backend.incident.service.IncidentEscalationProcessor;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.time.Clock;
 
 @Component
 public class IncidentEscalationScheduler {
 
     private final IncidentRepository incidentRepository;
-    private final IncidentService incidentService;
+    private static final Logger log = LoggerFactory.getLogger(IncidentEscalationScheduler.class);
+    private final IncidentEscalationProcessor processor;
+    private final Clock clock;
 
     public IncidentEscalationScheduler(
             IncidentRepository incidentRepository,
-            IncidentService incidentService) {
+            IncidentEscalationProcessor processor,
+            Clock clock) {
         this.incidentRepository = incidentRepository;
-        this.incidentService = incidentService;
+        this.processor = processor;
+        this.clock = clock;
     }
 
     @Scheduled(fixedRate = 60000)
-    @Transactional
     public void checkOverdueIncidents() {
-
-        List<Incident> overdueIncidents =
-        incidentRepository.findByStatusNotAndResolutionDueAtBeforeAndEscalationLevel(
-                "RESOLVED",
-                OffsetDateTime.now(),
-                0);
-
-        for (Incident incident : overdueIncidents) {
-            incidentService.escalateIncident(incident);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        for (Long incidentId : incidentRepository.findOverdueIncidentIds(now, now.minusMinutes(1))) {
+            try {
+                processor.processIncident(incidentId);
+            } catch (RuntimeException ex) {
+                log.error("Failed to process overdue incident {}", incidentId, ex);
+            }
         }
     }
 }

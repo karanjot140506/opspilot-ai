@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.time.Clock;
 import java.util.List;
 
 import opspilot_backend.team.entity.TeamMember;
@@ -22,21 +23,24 @@ public class IncidentService {
         private final IncidentActivityService activityService;
         private final TeamMemberRepository teamMemberRepository;
         private final NotificationService notificationService;
+        private final Clock clock;
 
         public IncidentService(
                         IncidentRepository incidentRepository,
                         IncidentActivityService activityService,
                         TeamMemberRepository teamMemberRepository,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        Clock clock) {
                 this.incidentRepository = incidentRepository;
                 this.activityService = activityService;
                 this.teamMemberRepository = teamMemberRepository;
                 this.notificationService = notificationService;
+                this.clock = clock;
         }
 
         @Transactional
         public Incident createIncident(Incident incident) {
-                OffsetDateTime now = OffsetDateTime.now();
+                OffsetDateTime now = OffsetDateTime.now(clock);
 
                 incident.setId(null);
                 incident.setStatus("OPEN");
@@ -79,6 +83,8 @@ public class IncidentService {
                 Incident incident = incidentRepository.findById(incidentId)
                                 .orElseThrow(() -> new IncidentNotFoundException(incidentId));
 
+                if ("RESOLVED".equals(incident.getStatus())) throw new IllegalArgumentException("Resolved incidents cannot be assigned");
+
                 TeamMember member = teamMemberRepository.findById(teamMemberId)
                                 .orElseThrow(() -> new IllegalArgumentException("Team member not found"));
 
@@ -89,7 +95,7 @@ public class IncidentService {
                 }
 
                 incident.setAssignedToId(teamMemberId);
-                incident.setUpdatedAt(OffsetDateTime.now());
+                incident.setUpdatedAt(OffsetDateTime.now(clock));
 
                 Incident savedIncident = incidentRepository.save(incident);
 
@@ -142,25 +148,39 @@ public class IncidentService {
                         return incident;
                 }
 
+                boolean allowed = switch (oldStatus) {
+                        case "OPEN" -> List.of("IN_PROGRESS", "RESOLVED").contains(updatedStatus);
+                        case "IN_PROGRESS" -> List.of("OPEN", "RESOLVED").contains(updatedStatus);
+                        case "RESOLVED" -> "OPEN".equals(updatedStatus);
+                        default -> false;
+                };
+                if (!allowed) throw new IllegalArgumentException("Unsupported incident status transition: " + oldStatus + " to " + updatedStatus);
+
+                OffsetDateTime now = OffsetDateTime.now(clock);
+
                 // Record the first response time only once
                 if ("IN_PROGRESS".equals(updatedStatus)
                                 && incident.getFirstResponseAt() == null) {
-                        incident.setFirstResponseAt(OffsetDateTime.now());
+                        incident.setFirstResponseAt(now);
                 }
 
                 // Record resolution time when incident is resolved
                 if ("RESOLVED".equals(updatedStatus)) {
-                        incident.setResolvedAt(OffsetDateTime.now());
+                        incident.setResolvedAt(now);
                 }
 
                 // Clear resolution time when incident is reopened
                 if ("OPEN".equals(updatedStatus)
                                 && "RESOLVED".equals(oldStatus)) {
                         incident.setResolvedAt(null);
+                        incident.setResolutionDueAt(now.plus(resolutionSla(incident.getPriority())));
+                        incident.setEscalationLevel(0);
+                        incident.setEscalationExhausted(false);
+                        incident.setEscalationLastAt(null);
                 }
 
                 incident.setStatus(updatedStatus);
-                incident.setUpdatedAt(OffsetDateTime.now());
+                incident.setUpdatedAt(now);
 
                 Incident savedIncident = incidentRepository.save(incident);
 
@@ -180,6 +200,8 @@ public class IncidentService {
                 Incident incident = incidentRepository.findById(id)
                                 .orElseThrow(() -> new IncidentNotFoundException(id));
 
+                if ("RESOLVED".equals(incident.getStatus())) throw new IllegalArgumentException("Resolved incidents cannot be reprioritized");
+
                 if (newPriority == null ||
                                 !List.of("CRITICAL", "HIGH", "MEDIUM", "LOW")
                                                 .contains(newPriority.trim().toUpperCase())) {
@@ -196,7 +218,7 @@ public class IncidentService {
                 }
 
                 incident.setPriority(updatedPriority);
-                incident.setUpdatedAt(OffsetDateTime.now());
+                incident.setUpdatedAt(OffsetDateTime.now(clock));
 
                 Incident savedIncident = incidentRepository.save(incident);
 
@@ -212,29 +234,26 @@ public class IncidentService {
 
         public String getSlaStatus(Incident incident) {
 
-                OffsetDateTime now = OffsetDateTime.now();
+                OffsetDateTime now = OffsetDateTime.now(clock);
 
                 if ("RESOLVED".equals(incident.getStatus())) {
                         return "COMPLETED";
                 }
 
-                if (incident.getResolvedAt() != null) {
-                        return "COMPLETED";
-                }
-
                 if (incident.getResolutionDueAt() != null
-                                && now.isAfter(incident.getResolutionDueAt())) {
+                                && !now.isBefore(incident.getResolutionDueAt())) {
                         return "BREACHED";
                 }
 
                 if (incident.getResponseDueAt() != null
                                 && incident.getFirstResponseAt() == null
-                                && now.isAfter(incident.getResponseDueAt())) {
+                                && !now.isBefore(incident.getResponseDueAt())) {
                         return "BREACHED";
                 }
 
-                if (incident.getResolutionDueAt() != null
-                                && now.plusMinutes(30).isAfter(incident.getResolutionDueAt())) {
+                if ((incident.getResolutionDueAt() != null && !incident.getResolutionDueAt().isAfter(now.plusMinutes(30)))
+                                || (incident.getResponseDueAt() != null && incident.getFirstResponseAt() == null
+                                && !incident.getResponseDueAt().isAfter(now.plusMinutes(30)))) {
                         return "AT_RISK";
                 }
 
@@ -243,8 +262,13 @@ public class IncidentService {
 
         @Transactional
         public void escalateIncident(Incident incident) {
+                escalateIncident(incident, OffsetDateTime.now(clock));
+        }
 
-                if ("RESOLVED".equals(incident.getStatus())) {
+        @Transactional
+        public void escalateIncident(Incident incident, OffsetDateTime now) {
+
+                if ("RESOLVED".equals(incident.getStatus()) || incident.isEscalationExhausted()) {
                         return;
                 }
 
@@ -254,10 +278,6 @@ public class IncidentService {
                         currentLevel = 0;
                 }
 
-                if (currentLevel >= 3) {
-                        return;
-                }
-
                 String oldPriority = incident.getPriority();
                 String newPriority;
 
@@ -265,14 +285,14 @@ public class IncidentService {
                         case "LOW" -> newPriority = "MEDIUM";
                         case "MEDIUM" -> newPriority = "HIGH";
                         case "HIGH" -> newPriority = "CRITICAL";
-                        default -> {
-                                return;
-                        }
+                        default -> { markEscalationExhausted(incident, oldPriority, now); return; }
                 }
 
                 incident.setPriority(newPriority);
                 incident.setEscalationLevel(currentLevel + 1);
-                incident.setUpdatedAt(OffsetDateTime.now());
+                incident.setEscalationExhausted("CRITICAL".equals(newPriority));
+                incident.setEscalationLastAt(now);
+                incident.setUpdatedAt(now);
 
                 Incident savedIncident = incidentRepository.save(incident);
 
@@ -297,6 +317,27 @@ public class IncidentService {
                                                                         + oldPriority + " to " + newPriority
                                                                         + " because its resolution SLA was breached."));
                 }
+        }
+
+        private void markEscalationExhausted(Incident incident, String priority, OffsetDateTime now) {
+                if (incident.isEscalationExhausted() || "RESOLVED".equals(incident.getStatus())) return;
+                incident.setEscalationExhausted(true);
+                incident.setEscalationLastAt(now);
+                incident.setUpdatedAt(now);
+                Incident saved = incidentRepository.save(incident);
+                activityService.recordActivity(saved.getId(), "ESCALATION_EXHAUSTED", "Incident reached maximum escalation priority " + priority, priority, priority);
+                if (saved.getAssignedToId() != null) teamMemberRepository.findById(saved.getAssignedToId()).ifPresent(member ->
+                        notificationService.createNotification(saved, member, "ESCALATION_EXHAUSTED", "Incident escalation exhausted", "Incident #" + saved.getId() + " has reached maximum escalation priority."));
+        }
+
+        private java.time.Duration resolutionSla(String priority) {
+                return switch (priority) {
+                        case "CRITICAL" -> java.time.Duration.ofHours(1);
+                        case "HIGH" -> java.time.Duration.ofHours(4);
+                        case "MEDIUM" -> java.time.Duration.ofHours(8);
+                        case "LOW" -> java.time.Duration.ofHours(24);
+                        default -> throw new IllegalArgumentException("Invalid incident priority");
+                };
         }
 
 }
