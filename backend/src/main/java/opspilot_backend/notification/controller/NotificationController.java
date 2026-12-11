@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 import opspilot_backend.notification.dto.NotificationResponse;
 import opspilot_backend.notification.service.NotificationService;
@@ -23,36 +24,39 @@ public class NotificationController {
 
     @GetMapping
     public ResponseEntity<List<NotificationResponse>> getNotifications(
-            @RequestParam Long recipientId) {
+            Authentication authentication) {
         return ResponseEntity.ok(
-                notificationService.getNotifications(recipientId));
+                notificationService.getNotifications(authentication.getName()));
     }
 
     @GetMapping("/unread")
     public ResponseEntity<List<NotificationResponse>> getUnreadNotifications(
-            @RequestParam Long recipientId) {
+            Authentication authentication) {
         return ResponseEntity.ok(
-                notificationService.getUnreadNotifications(recipientId));
+                notificationService.getUnreadNotifications(authentication.getName()));
     }
 
     @GetMapping("/unread/count")
     public ResponseEntity<Long> getUnreadCount(
-            @RequestParam Long recipientId) {
+            Authentication authentication) {
         return ResponseEntity.ok(
-                notificationService.getUnreadCount(recipientId));
+                notificationService.getUnreadCount(authentication.getName()));
     }
 
     @PatchMapping("/{notificationId}/read")
     public ResponseEntity<Void> markAsRead(
-            @PathVariable Long notificationId) {
-        notificationService.markAsRead(notificationId);
+            @PathVariable Long notificationId,
+            Authentication authentication) {
+        if (!notificationService.markAsRead(notificationId, authentication.getName())) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/read-all")
     public ResponseEntity<Void> markAllAsRead(
-            @RequestParam Long recipientId) {
-        notificationService.markAllAsRead(recipientId);
+            Authentication authentication) {
+        notificationService.markAllAsRead(authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }

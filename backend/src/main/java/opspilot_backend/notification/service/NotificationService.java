@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import opspilot_backend.incident.entity.Incident;
+import opspilot_backend.auth.entity.User;
+import opspilot_backend.auth.repository.UserRepository;
 import opspilot_backend.notification.dto.NotificationResponse;
 import opspilot_backend.notification.entity.Notification;
 import opspilot_backend.notification.repository.NotificationRepository;
@@ -17,10 +19,13 @@ import opspilot_backend.team.entity.TeamMember;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
 
     public NotificationService(
-            NotificationRepository notificationRepository) {
+            NotificationRepository notificationRepository,
+            UserRepository userRepository) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -35,6 +40,11 @@ public class NotificationService {
 
         notification.setIncident(incident);
         notification.setRecipient(recipient);
+        List<User> recipientUsers = userRepository
+                .findAllByNormalizedEmail(recipient.getEmail());
+        if (recipientUsers.size() == 1) {
+            notification.setRecipientUser(recipientUsers.get(0));
+        }
         notification.setType(type);
         notification.setTitle(title);
         notification.setMessage(message);
@@ -45,9 +55,10 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationResponse> getNotifications(Long recipientId) {
+    public List<NotificationResponse> getNotifications(String authenticatedEmail) {
+        User user = getAuthenticatedUser(authenticatedEmail);
         return notificationRepository
-                .findByRecipient_IdOrderByCreatedAtDesc(recipientId)
+                .findByRecipientUser_IdOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .map(NotificationResponse::from)
                 .toList();
@@ -55,34 +66,47 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<NotificationResponse> getUnreadNotifications(
-            Long recipientId) {
+            String authenticatedEmail) {
+        User user = getAuthenticatedUser(authenticatedEmail);
         return notificationRepository
-                .findByRecipient_IdAndReadFalseOrderByCreatedAtDesc(recipientId)
+                .findByRecipientUser_IdAndReadFalseOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .map(NotificationResponse::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public long getUnreadCount(Long recipientId) {
+    public long getUnreadCount(String authenticatedEmail) {
+        User user = getAuthenticatedUser(authenticatedEmail);
         return notificationRepository
-                .countByRecipient_IdAndReadFalse(recipientId);
+                .countByRecipientUser_IdAndReadFalse(user.getId());
     }
 
     @Transactional
-    public void markAsRead(Long notificationId) {
-        Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Notification not found"));
-
+    public boolean markAsRead(Long notificationId, String authenticatedEmail) {
+        User user = getAuthenticatedUser(authenticatedEmail);
+        Notification notification = notificationRepository
+                .findByIdAndRecipientUser_Id(notificationId, user.getId())
+                .orElse(null);
+        if (notification == null) {
+            return false;
+        }
         notification.setRead(true);
+        return true;
     }
 
     @Transactional
-    public void markAllAsRead(Long recipientId) {
-        List<Notification> notifications = notificationRepository
-                .findByRecipient_IdAndReadFalseOrderByCreatedAtDesc(recipientId);
+    public void markAllAsRead(String authenticatedEmail) {
+        User user = getAuthenticatedUser(authenticatedEmail);
+        notificationRepository.markAllAsReadByRecipientUserId(user.getId());
+    }
 
-        notifications.forEach(notification -> notification.setRead(true));
+    private User getAuthenticatedUser(String email) {
+        List<User> matches = userRepository.findAllByNormalizedEmail(email);
+        if (matches.size() != 1) {
+            throw new IllegalStateException(
+                    "Authenticated user identity is missing or ambiguous");
+        }
+        return matches.get(0);
     }
 }

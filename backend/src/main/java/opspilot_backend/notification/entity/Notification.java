@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
 import opspilot_backend.incident.entity.Incident;
+import opspilot_backend.auth.entity.User;
 import opspilot_backend.team.entity.TeamMember;
 
 @Entity
@@ -22,6 +23,10 @@ public class Notification {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recipient_team_member_id")
     private TeamMember recipient;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recipient_user_id")
+    private User recipientUser;
 
     @Column(nullable = false, length = 50)
     private String type;
@@ -63,6 +68,14 @@ public class Notification {
 
     public void setRecipient(TeamMember recipient) {
         this.recipient = recipient;
+    }
+
+    public User getRecipientUser() {
+        return recipientUser;
+    }
+
+    public void setRecipientUser(User recipientUser) {
+        this.recipientUser = recipientUser;
     }
 
     public String getType() {

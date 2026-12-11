@@ -293,16 +293,14 @@ function Dashboard({
       setLoading(false);
     }
   }
-  const NOTIFICATION_RECIPIENT_ID = 1;
-
   const loadNotifications = async () => {
     setNotificationLoading(true);
     setNotificationError("");
 
     try {
       const [notificationData, unreadCount] = await Promise.all([
-        getNotifications(NOTIFICATION_RECIPIENT_ID),
-        getUnreadNotificationCount(NOTIFICATION_RECIPIENT_ID),
+        getNotifications(),
+        getUnreadNotificationCount(),
       ]);
 
       setNotifications(notificationData);
@@ -326,7 +324,7 @@ function Dashboard({
 
   const handleMarkAllNotificationsAsRead = async () => {
     try {
-      await markAllNotificationsAsRead(NOTIFICATION_RECIPIENT_ID);
+      await markAllNotificationsAsRead();
       await loadNotifications();
     } catch (err) {
       setNotificationError("Unable to update notifications.");

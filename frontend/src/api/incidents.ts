@@ -200,11 +200,9 @@ export interface Notification {
 
 const NOTIFICATIONS_API_URL = `${BASE_URL}/api/notifications`;
 
-export async function getNotifications(
-  recipientId: number,
-): Promise<Notification[]> {
+export async function getNotifications(): Promise<Notification[]> {
   const response = await fetch(
-    `${NOTIFICATIONS_API_URL}?recipientId=${recipientId}`,
+    NOTIFICATIONS_API_URL,
     {
       headers: authHeaders(),
     },
@@ -217,11 +215,9 @@ export async function getNotifications(
   return response.json();
 }
 
-export async function getUnreadNotificationCount(
-  recipientId: number,
-): Promise<number> {
+export async function getUnreadNotificationCount(): Promise<number> {
   const response = await fetch(
-    `${NOTIFICATIONS_API_URL}/unread/count?recipientId=${recipientId}`,
+    `${NOTIFICATIONS_API_URL}/unread/count`,
     {
       headers: authHeaders(),
     },
@@ -250,11 +246,9 @@ export async function markNotificationAsRead(
   }
 }
 
-export async function markAllNotificationsAsRead(
-  recipientId: number,
-): Promise<void> {
+export async function markAllNotificationsAsRead(): Promise<void> {
   const response = await fetch(
-    `${NOTIFICATIONS_API_URL}/read-all?recipientId=${recipientId}`,
+    `${NOTIFICATIONS_API_URL}/read-all`,
     {
       method: "PATCH",
       headers: authHeaders(),
