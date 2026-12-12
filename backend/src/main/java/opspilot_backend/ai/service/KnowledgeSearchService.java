@@ -7,26 +7,13 @@ import opspilot_backend.ai.repository.KnowledgeSearchRepository.KnowledgeSearchR
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Set;
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
 @Service
 public class KnowledgeSearchService {
 
     private static final double MIN_SIMILARITY = 0.60;
-
-    private static final Set<String> STOP_WORDS = Set.of(
-            "incident", "description", "severity", "priority",
-            "service", "affected", "the", "and", "for", "with",
-            "from", "this", "that", "what", "how", "can",
-            "could", "would", "should", "into", "when",
-            "where", "which", "have", "has", "was", "were",
-            "are", "our", "your", "their", "will", "been",
-            "test", "http", "error", "errors", "returning",
-            "opspilot"
-    );
+    private static final int CANDIDATE_POOL_MULTIPLIER = 4;
+    private static final int MAX_CANDIDATES = 80;
 
     private final EmbeddingService embeddingService;
     private final KnowledgeSearchRepository searchRepository;
@@ -58,48 +45,23 @@ public class KnowledgeSearchService {
         float[] embedding =
                 embeddingService.generateEmbedding(question);
 
-        List<KnowledgeSearchResult> results =
-                searchRepository.search(embedding, limit);
+        // Fetch a bounded candidate pool before applying the semantic threshold,
+        // then cap the final response at the caller's requested limit.
+        int candidateLimit = Math.min(
+                limit * CANDIDATE_POOL_MULTIPLIER,
+                MAX_CANDIDATES
+        );
+        List<KnowledgeSearchResult> candidates =
+                searchRepository.search(embedding, candidateLimit);
 
-        Set<String> keywords = extractKeywords(question);
-
-        return results.stream()
+        // Similarity remains the relevance signal. A hard lexical gate caused
+        // false negatives for acronyms, single-term queries, and paraphrases.
+        return candidates.stream()
                 .filter(result ->
                         result.similarity() != null
                         && result.similarity() >= MIN_SIMILARITY
                 )
-                .filter(result ->
-                        hasKeywordRelevance(result.content(), keywords)
-                )
-                .collect(Collectors.toList());
-    }
-
-    private Set<String> extractKeywords(String text) {
-
-        return Arrays.stream(
-                text.toLowerCase(Locale.ROOT)
-                        .split("[^a-z0-9]+")
-        )
-        .filter(word -> word.length() >= 4)
-        .filter(word -> !STOP_WORDS.contains(word))
-        .collect(Collectors.toSet());
-    }
-
-    private boolean hasKeywordRelevance(
-            String content,
-            Set<String> keywords) {
-
-        if (content == null || content.isBlank()
-                || keywords.isEmpty()) {
-            return false;
-        }
-
-        Set<String> contentWords = extractKeywords(content);
-
-        long matchingKeywords = keywords.stream()
-                .filter(contentWords::contains)
-                .count();
-
-        return matchingKeywords >= 2;
+                .limit(limit)
+                .toList();
     }
 }

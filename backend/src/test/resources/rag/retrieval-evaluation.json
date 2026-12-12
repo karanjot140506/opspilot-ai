@@ -1,0 +1,72 @@
+[
+  {
+    "id": "exact-database-timeout",
+    "category": "exact terminology",
+    "question": "How do I resolve a database connection timeout?",
+    "relevantDocumentIds": ["database-recovery"],
+    "expectedRelevantChunkIds": [101, 102],
+    "fixtureCandidates": [
+      {"chunkId": 101, "documentId": 11, "title": "Database Recovery", "chunkIndex": 0, "content": "Database connection timeout recovery", "similarity": 0.93},
+      {"chunkId": 102, "documentId": 11, "title": "Database Recovery", "chunkIndex": 1, "content": "Restore the database connection", "similarity": 0.82},
+      {"chunkId": 901, "documentId": 91, "title": "Printer Support", "chunkIndex": 0, "content": "Printer toner replacement", "similarity": 0.71}
+    ]
+  },
+  {
+    "id": "single-keyword-database",
+    "category": "single keyword",
+    "question": "database",
+    "relevantDocumentIds": ["database-recovery"],
+    "expectedRelevantChunkIds": [201],
+    "fixtureCandidates": [
+      {"chunkId": 201, "documentId": 11, "title": "Database Recovery", "chunkIndex": 0, "content": "Database recovery procedure", "similarity": 0.88},
+      {"chunkId": 902, "documentId": 92, "title": "Printer Support", "chunkIndex": 0, "content": "Printer toner replacement", "similarity": 0.73},
+      {"chunkId": 903, "documentId": 93, "title": "Network Guide", "chunkIndex": 0, "content": "Network cable replacement", "similarity": 0.68}
+    ]
+  },
+  {
+    "id": "api-acronym",
+    "category": "acronym",
+    "question": "API",
+    "relevantDocumentIds": ["api-gateway"],
+    "expectedRelevantChunkIds": [301],
+    "fixtureCandidates": [
+      {"chunkId": 901, "documentId": 91, "title": "Printer Support", "chunkIndex": 0, "content": "Printer toner replacement", "similarity": 0.81},
+      {"chunkId": 301, "documentId": 31, "title": "API Gateway", "chunkIndex": 0, "content": "API gateway authentication", "similarity": 0.76},
+      {"chunkId": 904, "documentId": 94, "title": "Network Guide", "chunkIndex": 0, "content": "Network cable replacement", "similarity": 0.67}
+    ]
+  },
+  {
+    "id": "payment-paraphrase",
+    "category": "paraphrase",
+    "question": "Why are customer payments being declined?",
+    "relevantDocumentIds": ["payment-processing"],
+    "expectedRelevantChunkIds": [401],
+    "fixtureCandidates": [
+      {"chunkId": 401, "documentId": 41, "title": "Payment Processing", "chunkIndex": 0, "content": "Checkout transactions declined by the payment processor", "similarity": 0.84},
+      {"chunkId": 905, "documentId": 95, "title": "Printer Support", "chunkIndex": 0, "content": "Printer toner replacement", "similarity": 0.72},
+      {"chunkId": 906, "documentId": 96, "title": "Network Guide", "chunkIndex": 0, "content": "Network cable replacement", "similarity": 0.65}
+    ]
+  },
+  {
+    "id": "database-and-service-recovery",
+    "category": "multiple documents",
+    "question": "How do we recover the service after primary database failure?",
+    "relevantDocumentIds": ["database-recovery", "service-recovery"],
+    "expectedRelevantChunkIds": [501, 601],
+    "fixtureCandidates": [
+      {"chunkId": 501, "documentId": 51, "title": "Database Recovery", "chunkIndex": 0, "content": "Promote the primary database standby", "similarity": 0.91},
+      {"chunkId": 701, "documentId": 71, "title": "Printer Support", "chunkIndex": 0, "content": "Printer toner replacement", "similarity": 0.80},
+      {"chunkId": 601, "documentId": 61, "title": "Service Recovery", "chunkIndex": 0, "content": "Verify service health after database recovery", "similarity": 0.74}
+    ]
+  },
+  {
+    "id": "unsupported-dashboard-color",
+    "category": "irrelevant / unsupported",
+    "question": "What color was the dashboard before the redesign?",
+    "relevantDocumentIds": [],
+    "expectedRelevantChunkIds": [],
+    "fixtureCandidates": [
+      {"chunkId": 990, "documentId": 99, "title": "Ops Guide", "chunkIndex": 0, "content": "Routine operational guidance", "similarity": 0.59}
+    ]
+  }
+]

@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import opspilot_backend.ai.entity.KnowledgeDocument;
 import opspilot_backend.ai.repository.KnowledgeDocumentRepository;
 import opspilot_backend.ai.repository.KnowledgeChunkRepository;
+import opspilot_backend.ai.repository.KnowledgeSearchRepository;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -64,6 +65,7 @@ class KnowledgeIngestionPostgresIntegrationTest {
     @Autowired private KnowledgeDocumentRepository documents;
     @MockitoBean private EmbeddingService embeddingService;
     @MockitoSpyBean private KnowledgeChunkRepository chunkRepository;
+    @Autowired private KnowledgeSearchRepository searchRepository;
 
     private final Set<Long> documentIds = ConcurrentHashMap.newKeySet();
 
@@ -142,6 +144,103 @@ class KnowledgeIngestionPostgresIntegrationTest {
         documentIds.remove(document.getId());
 
         assertEquals(0, jdbc.queryForObject("select count(*) from knowledge_chunks where document_id = ?", Integer.class, document.getId()));
+    }
+
+    @Test
+    void searchOrdersByCosineDistanceAndReturnsOneMinusDistanceSimilarity() {
+        long documentId = createDocument("COMPLETED", "cosine-order");
+        addChunk(documentId, 0, "same direction", vector(1.0f, 0.0f));
+        addChunk(documentId, 1, "similar direction", vector(0.8f, 0.6f));
+        addChunk(documentId, 2, "opposite direction", vector(-1.0f, 0.0f));
+
+        List<KnowledgeSearchRepository.KnowledgeSearchResult> results =
+                searchRepository.search(vector(1.0f, 0.0f), 3);
+
+        List<String> contents = results.stream().filter(result -> result.documentId() == documentId)
+                .map(KnowledgeSearchRepository.KnowledgeSearchResult::content).toList();
+        assertEquals(List.of("same direction", "similar direction", "opposite direction"), contents);
+        var sameDirection = results.stream().filter(result -> result.documentId() == documentId
+                && result.content().equals("same direction")).findFirst().orElseThrow();
+        var similarDirection = results.stream().filter(result -> result.documentId() == documentId
+                && result.content().equals("similar direction")).findFirst().orElseThrow();
+        var oppositeDirection = results.stream().filter(result -> result.documentId() == documentId
+                && result.content().equals("opposite direction")).findFirst().orElseThrow();
+        assertEquals(1.0, sameDirection.similarity(), 1.0e-6);
+        assertEquals(0.8, similarDirection.similarity(), 1.0e-6);
+        assertEquals(-1.0, oppositeDirection.similarity(), 1.0e-6);
+    }
+
+    @Test
+    void searchIncludesOnlyCompletedDocuments() {
+        long completedId = createDocument("COMPLETED", "completed-search");
+        long processingId = createDocument("PROCESSING", "processing-search");
+        addChunk(completedId, 0, "completed chunk", vector(1.0f, 0.0f));
+        addChunk(processingId, 0, "processing chunk", vector(1.0f, 0.0f));
+
+        List<KnowledgeSearchRepository.KnowledgeSearchResult> results =
+                searchRepository.search(vector(1.0f, 0.0f), 10);
+
+        assertTrue(results.stream().anyMatch(result -> result.documentId() == completedId));
+        assertFalse(results.stream().anyMatch(result -> result.documentId() == processingId));
+    }
+
+    @Test
+    void searchLimitAppliesAcrossMultipleChunksFromTheSameDocument() {
+        long documentId = createDocument("COMPLETED", "limit-search");
+        addChunk(documentId, 0, "best chunk", vector(1.0f, 0.0f));
+        addChunk(documentId, 1, "second chunk", vector(0.9f, (float) Math.sqrt(0.19)));
+        addChunk(documentId, 2, "third chunk", vector(0.8f, 0.6f));
+
+        List<KnowledgeSearchRepository.KnowledgeSearchResult> results =
+                searchRepository.search(vector(1.0f, 0.0f), 2).stream()
+                        .filter(result -> result.documentId() == documentId).toList();
+
+        assertEquals(2, results.size());
+        assertEquals(List.of("best chunk", "second chunk"),
+                results.stream().map(KnowledgeSearchRepository.KnowledgeSearchResult::content).toList());
+    }
+
+    @Test
+    void equalDistanceResultsAreBothReturnedButTheirRelativeOrderIsUnspecified() {
+        long firstId = createDocument("COMPLETED", "tie-search-a");
+        long secondId = createDocument("COMPLETED", "tie-search-b");
+        addChunk(firstId, 0, "tie first", vector(0.8f, 0.6f));
+        addChunk(secondId, 0, "tie second", vector(0.8f, 0.6f));
+
+        List<KnowledgeSearchRepository.KnowledgeSearchResult> results =
+                searchRepository.search(vector(1.0f, 0.0f), 100).stream()
+                        .filter(result -> result.documentId() == firstId || result.documentId() == secondId)
+                        .toList();
+
+        assertEquals(Set.of(firstId, secondId), results.stream()
+                .map(KnowledgeSearchRepository.KnowledgeSearchResult::documentId)
+                .collect(java.util.stream.Collectors.toSet()));
+        assertEquals(results.get(0).similarity(), results.get(1).similarity(), 1.0e-6);
+    }
+
+    private long createDocument(String status, String label) {
+        String unique = label + "-" + UUID.randomUUID();
+        Long id = jdbc.queryForObject("""
+                insert into knowledge_documents (title, file_name, content_type, source_type, status)
+                values (?, ?, 'text/plain', 'DOCUMENT', ?)
+                returning id
+                """, Long.class, label, unique + ".txt", status);
+        documentIds.add(id);
+        return id;
+    }
+
+    private void addChunk(long documentId, int index, String content, float[] vector) {
+        jdbc.update("""
+                insert into knowledge_chunks (document_id, chunk_index, content, embedding)
+                values (?, ?, ?, ?::vector)
+                """, documentId, index, content, Arrays.toString(vector));
+    }
+
+    private static float[] vector(float first, float second) {
+        float[] vector = new float[768];
+        vector[0] = first;
+        vector[1] = second;
+        return vector;
     }
 
     private void useDeterministicEmbedding() {
