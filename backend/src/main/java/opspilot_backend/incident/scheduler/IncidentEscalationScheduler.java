@@ -2,6 +2,7 @@ package opspilot_backend.incident.scheduler;
 
 import opspilot_backend.incident.repository.IncidentRepository;
 import opspilot_backend.incident.service.IncidentEscalationProcessor;
+import opspilot_backend.common.logging.SafeLogThrowable;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -35,7 +36,7 @@ public class IncidentEscalationScheduler {
             try {
                 processor.processIncident(incidentId);
             } catch (RuntimeException ex) {
-                log.error("Failed to process overdue incident {}", incidentId, ex);
+                log.error("Failed to process an overdue incident", SafeLogThrowable.from(ex));
             }
         }
     }

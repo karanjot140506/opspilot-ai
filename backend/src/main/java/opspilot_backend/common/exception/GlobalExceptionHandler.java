@@ -3,7 +3,9 @@ package opspilot_backend.common.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import opspilot_backend.auth.config.CorrelationIdFilter;
 import opspilot_backend.common.dto.ApiErrorResponse;
+import opspilot_backend.common.logging.SafeLogThrowable;
 import opspilot_backend.incident.service.IncidentNotFoundException;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,6 +17,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -22,6 +27,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(IncidentNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleIncidentNotFound(
@@ -140,9 +146,10 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request) {
 
-        // Keep detailed exception information in server logs,
-        // not in the response sent to the client.
-        ex.printStackTrace();
+        // Log a message-free throwable tree so operators retain stack frames
+        // without copying SQL parameters or user supplied exception messages.
+        log.error("Unhandled server exception (correlationId={})",
+                MDC.get(CorrelationIdFilter.MDC_KEY), SafeLogThrowable.from(ex));
 
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -169,4 +176,5 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(response);
     }
+
 }

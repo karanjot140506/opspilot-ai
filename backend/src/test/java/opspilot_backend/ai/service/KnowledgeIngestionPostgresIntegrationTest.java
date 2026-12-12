@@ -19,12 +19,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import opspilot_backend.ai.entity.KnowledgeDocument;
 import opspilot_backend.ai.repository.KnowledgeDocumentRepository;
 import opspilot_backend.ai.repository.KnowledgeChunkRepository;
@@ -38,6 +43,7 @@ import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
+@AutoConfigureMockMvc
 class KnowledgeIngestionPostgresIntegrationTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
@@ -66,6 +72,7 @@ class KnowledgeIngestionPostgresIntegrationTest {
     @MockitoBean private EmbeddingService embeddingService;
     @MockitoSpyBean private KnowledgeChunkRepository chunkRepository;
     @Autowired private KnowledgeSearchRepository searchRepository;
+    @Autowired private MockMvc mockMvc;
 
     private final Set<Long> documentIds = ConcurrentHashMap.newKeySet();
 
@@ -216,6 +223,37 @@ class KnowledgeIngestionPostgresIntegrationTest {
                 .map(KnowledgeSearchRepository.KnowledgeSearchResult::documentId)
                 .collect(java.util.stream.Collectors.toSet()));
         assertEquals(results.get(0).similarity(), results.get(1).similarity(), 1.0e-6);
+    }
+
+    @Test
+    void actuatorHealthIsAuthenticatedAndHealthDetailsAreAdminOnly() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().exists("X-Correlation-ID"));
+
+        mockMvc.perform(get("/actuator/health/liveness")
+                        .with(user("engineer@example.test").roles("ENGINEER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+
+        mockMvc.perform(get("/actuator/health/readiness")
+                        .with(user("engineer@example.test").roles("ENGINEER")))
+                .andExpect(result -> assertTrue(result.getResponse().getStatus() == 200
+                        || result.getResponse().getStatus() == 503))
+                .andExpect(jsonPath("$.components").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("11434"))));
+
+        mockMvc.perform(get("/actuator/health/readiness")
+                        .with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(result -> assertTrue(result.getResponse().getStatus() == 200
+                        || result.getResponse().getStatus() == 503))
+                .andExpect(jsonPath("$.components.ollama.status").exists())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("11434"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("llama3.2"))));
     }
 
     private long createDocument(String status, String label) {
