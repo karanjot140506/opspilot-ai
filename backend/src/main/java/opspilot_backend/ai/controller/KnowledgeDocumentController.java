@@ -3,6 +3,7 @@ package opspilot_backend.ai.controller;
 
 import opspilot_backend.ai.entity.KnowledgeDocument;
 import opspilot_backend.ai.service.KnowledgeIngestionService;
+import opspilot_backend.ai.service.EmbeddingGenerationException;
 import opspilot_backend.auth.entity.User;
 import opspilot_backend.auth.repository.UserRepository;
 
@@ -65,6 +66,11 @@ public class KnowledgeDocumentController {
         } catch (IOException exception) {
             return ResponseEntity.badRequest().body(
                     Map.of("error", "Unable to read uploaded document")
+            );
+
+        } catch (EmbeddingGenerationException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                    Map.of("error", "Document embedding is temporarily unavailable; no document was stored.")
             );
         }
     }

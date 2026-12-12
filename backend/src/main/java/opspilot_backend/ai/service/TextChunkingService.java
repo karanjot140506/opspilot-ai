@@ -5,12 +5,18 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import opspilot_backend.ai.config.KnowledgeIngestionProperties;
 
 @Service
 public class TextChunkingService {
 
     private static final int CHUNK_SIZE = 1000;
     private static final int OVERLAP = 200;
+    private final KnowledgeIngestionProperties properties;
+
+    public TextChunkingService(KnowledgeIngestionProperties properties) {
+        this.properties = properties;
+    }
 
     public List<String> splitIntoChunks(String text) {
 
@@ -47,6 +53,10 @@ public class TextChunkingService {
                     .trim();
 
             if (!chunk.isEmpty()) {
+                if (chunks.size() >= properties.getMaxChunks()) {
+                    throw new IllegalArgumentException(
+                            "Document exceeds the configured limit of " + properties.getMaxChunks() + " chunks");
+                }
                 chunks.add(chunk);
             }
 

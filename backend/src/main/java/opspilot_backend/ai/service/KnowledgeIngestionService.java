@@ -3,11 +3,11 @@ package opspilot_backend.ai.service;
 
 import opspilot_backend.ai.entity.KnowledgeDocument;
 import opspilot_backend.ai.repository.KnowledgeDocumentRepository;
-import opspilot_backend.ai.repository.KnowledgeChunkRepository;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -20,23 +20,23 @@ public class KnowledgeIngestionService {
     private final TextChunkingService chunkingService;
     private final EmbeddingService embeddingService;
     private final KnowledgeDocumentRepository documentRepository;
-    private final KnowledgeChunkRepository chunkRepository;
+    private final KnowledgeDocumentPersistenceService persistenceService;
 
     public KnowledgeIngestionService(
             DocumentExtractionService extractionService,
             TextChunkingService chunkingService,
             EmbeddingService embeddingService,
             KnowledgeDocumentRepository documentRepository,
-            KnowledgeChunkRepository chunkRepository) {
+            KnowledgeDocumentPersistenceService persistenceService) {
 
         this.extractionService = extractionService;
         this.chunkingService = chunkingService;
         this.embeddingService = embeddingService;
         this.documentRepository = documentRepository;
-        this.chunkRepository = chunkRepository;
+        this.persistenceService = persistenceService;
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public KnowledgeDocument ingestDocument(
             MultipartFile file,
             Long uploadedBy) throws IOException {
@@ -46,33 +46,17 @@ public class KnowledgeIngestionService {
         List<String> chunks =
                 chunkingService.splitIntoChunks(extractedText);
 
-        KnowledgeDocument document = new KnowledgeDocument();
-
-        document.setTitle(file.getOriginalFilename());
-        document.setFileName(file.getOriginalFilename());
-        document.setContentType(file.getContentType());
-        document.setSourceType("DOCUMENT");
-        document.setStatus("PROCESSING");
-        document.setUploadedBy(uploadedBy);
-
-        document = documentRepository.save(document);
-
+        List<float[]> embeddings = new java.util.ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
-
-            float[] embedding =
-                    embeddingService.generateEmbedding(chunks.get(i));
-
-            chunkRepository.saveChunk(
-                    document.getId(),
-                    i,
-                    chunks.get(i),
-                    embedding
-            );
+            embeddings.add(embeddingService.generateEmbedding(chunks.get(i)));
         }
 
-        document.setStatus("COMPLETED");
-
-        return documentRepository.save(document);
+        return persistenceService.persistCompletedDocument(
+                file.getOriginalFilename(),
+                file.getContentType(),
+                uploadedBy,
+                chunks,
+                embeddings);
     }
 
     // Get all uploaded documents

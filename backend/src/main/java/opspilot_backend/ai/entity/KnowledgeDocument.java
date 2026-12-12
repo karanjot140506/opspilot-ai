@@ -12,19 +12,19 @@ public class KnowledgeDocument {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String title;
 
-    @Column(name = "file_name", nullable = false)
+    @Column(name = "file_name", nullable = false, length = 255)
     private String fileName;
 
-    @Column(name = "content_type")
+    @Column(name = "content_type", length = 100)
     private String contentType;
 
-    @Column(name = "source_type", nullable = false)
+    @Column(name = "source_type", nullable = false, length = 50)
     private String sourceType = "DOCUMENT";
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private String status = "PROCESSING";
 
     @Column(name = "uploaded_by")

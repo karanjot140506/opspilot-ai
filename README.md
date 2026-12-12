@@ -445,6 +445,35 @@ CREATE DATABASE opspilot OWNER opspilot;
 
 Ensure PostgreSQL is running on port `5432`.
 
+For a fresh local database, enable pgvector before starting the backend because
+Flyway migration V10 creates a `vector(768)` column. The repository's Compose
+configuration uses the pgvector PostgreSQL image and runs this setup
+automatically when it initializes a new data volume:
+
+```bash
+docker compose -f infrastructure/docker-compose.yml up -d postgres
+```
+
+For a manually managed PostgreSQL instance, install the pgvector extension
+files and run the following in the `opspilot` database before the first backend
+startup:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+Docker initialization scripts run only when PostgreSQL creates a new data
+directory. Existing databases that already applied V10 do not need this step;
+do not remove their data volume to run the initialization script again.
+
+Knowledge uploads remain capped at 10 MB. The backend additionally defaults to
+250 PDF pages, 500,000 extracted characters, and 750 chunks per document. These
+limits bound PDF parsing, retained text/vector memory, and the number of
+sequential embedding requests for a synchronous upload. They can be adjusted
+with `app.knowledge.ingestion.max-pdf-pages`,
+`app.knowledge.ingestion.max-extracted-text-characters`, and
+`app.knowledge.ingestion.max-chunks` in the backend configuration.
+
 ## 3. Configure the Backend
 
 Navigate to the backend:
