@@ -6,11 +6,13 @@ import { saveAuthSession } from "../api/authStorage";
 interface LoginProps {
   onLoginSuccess: () => void;
   onSwitchToRegister: () => void;
+  onBackToLanding: () => void;
 }
 
 export default function Login({
   onLoginSuccess,
   onSwitchToRegister,
+  onBackToLanding,
 }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,6 +38,9 @@ export default function Login({
   return (
     <div className="auth-container">
       <form className="auth-card" onSubmit={handleSubmit}>
+        <button className="auth-back" type="button" onClick={onBackToLanding}>
+          ← Back to OpsPilot
+        </button>
         <h1>OpsPilot AI</h1>
         <h2>Welcome Back</h2>
         <p>Sign in to manage your incidents.</p>

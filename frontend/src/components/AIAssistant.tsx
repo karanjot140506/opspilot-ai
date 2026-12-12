@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   askKnowledgeQuestion,
   uploadKnowledgeDocument,
@@ -8,7 +9,6 @@ import {
   deleteKnowledgeDocument,
   type KnowledgeDocument,
 } from "../api/incidents";
-import "./AIAssistant.css";
 
 interface Message {
   id: number;
@@ -25,12 +25,14 @@ const suggestions = [
 
 interface AIAssistantProps {
   theme: "light" | "dark";
+  userRole: string;
   onToggleTheme: () => void;
   onBack: () => void;
 }
 
 export default function AIAssistant({
   theme,
+  userRole,
   onToggleTheme,
   onBack,
 }: AIAssistantProps) {
@@ -218,8 +220,16 @@ export default function AIAssistant({
             <span>✦</span> AI Assistant
           </button>
         </nav>
-        <button type="button" className="theme-toggle" onClick={onToggleTheme}>
-          {theme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode"}
+        <button
+          type="button"
+          className="sidebar-theme-toggle"
+          onClick={onToggleTheme}
+          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+        >
+          <span className="sidebar-theme-icon" aria-hidden="true">
+            {theme === "light" ? "☾" : "☼"}
+          </span>
+          <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
         </button>
         <div className="sidebar-footer">
           <div className="sidebar-user">
@@ -259,7 +269,7 @@ export default function AIAssistant({
             <aside className="ai-sidebar">
               <div className="ai-sidebar-title">KNOWLEDGE BASE</div>
 
-              <div className="ai-upload-card">
+              {(userRole === "ADMIN" || userRole === "MANAGER") && <div className="ai-upload-card">
                 <div className="ai-upload-icon">↑</div>
                 <h3>Upload knowledge</h3>
                 <p>Add troubleshooting documents to your AI knowledge base.</p>
@@ -281,7 +291,7 @@ export default function AIAssistant({
                 />
 
                 <span className="ai-file-hint">PDF or TXT · Maximum 10 MB</span>
-              </div>
+              </div>}
 
               <div className="ai-documents-section">
                 <div className="ai-documents-heading">
@@ -326,7 +336,7 @@ export default function AIAssistant({
                           </div>
                         </div>
 
-                        <button
+                        {userRole === "ADMIN" && <button
                           type="button"
                           className="ai-delete-document-button"
                           onClick={() => void handleDeleteDocument(document)}
@@ -339,7 +349,7 @@ export default function AIAssistant({
                           {deletingDocumentId === document.id
                             ? "Deleting..."
                             : "Delete"}
-                        </button>
+                        </button>}
                       </div>
                     ))}
                   </div>
@@ -380,10 +390,8 @@ export default function AIAssistant({
                     <div className="ai-welcome-icon">✦</div>
                     <span className="ai-eyebrow">YOUR OPERATIONS COPILOT</span>
                     <h2>What can I help you solve?</h2>
-                    <p>
-                      Ask about troubleshooting, system failures, and
-                      operational procedures using your knowledge base.
-                    </p>
+                    <p>Ask about troubleshooting, system failures, and operational procedures using your knowledge base.</p>
+                    <div className="ai-advisory-note"><strong>AI-generated guidance</strong><span>Review recommendations against verified company procedures before taking action.</span></div>
 
                     <div className="ai-suggestions">
                       {suggestions.map((suggestion) => (
@@ -413,7 +421,7 @@ export default function AIAssistant({
                           {message.role === "assistant" ? "OPSPILOT AI" : "YOU"}
                         </span>
 
-                        <p>{message.content}</p>
+                        <div className="ai-markdown"><ReactMarkdown>{message.content}</ReactMarkdown></div>
 
                         {message.sources && message.sources.length > 0 && (
                           <div className="ai-sources">

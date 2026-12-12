@@ -26,12 +26,12 @@ import Register from "./components/Register";
 import ReactMarkdown from "react-markdown";
 import AdminUsers from "./components/AdminUsers";
 import AIAssistant from "./components/AIAssistant";
+import LandingPage from "./components/LandingPage";
 import {
   getAuthToken,
   getCurrentUser,
   clearAuthSession,
 } from "./api/authStorage";
-import "./App.css";
 
 const emptyForm: CreateIncidentRequest = {
   title: "",
@@ -46,6 +46,7 @@ function Dashboard({
   onOpenAdminUsers,
   onOpenAIAssistant,
   userRole,
+  userName,
   theme,
   onToggleTheme,
 }: {
@@ -53,11 +54,14 @@ function Dashboard({
   onOpenAdminUsers: () => void;
   onOpenAIAssistant: () => void;
   userRole: string;
+  userName: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
 }) {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [activities, setActivities] = useState<IncidentActivity[]>([]);
+  const [recentActivities, setRecentActivities] = useState<IncidentActivity[]>([]);
+  const [recentActivityLoading, setRecentActivityLoading] = useState(false);
   const [comments, setComments] = useState<IncidentComment[]>([]);
   const [commentText, setCommentText] = useState("");
   const [commentLoading, setCommentLoading] = useState(false);
@@ -78,6 +82,7 @@ function Dashboard({
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [slaFilter, setSlaFilter] = useState("ALL");
+  const [incidentSort, setIncidentSort] = useState("priority");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -170,6 +175,17 @@ function Dashboard({
         (incident) => incident.slaStatus === "COMPLETED",
       ).length,
 
+      slaCompliance: (() => {
+        const tracked = filteredDashboardIncidents.filter((incident) =>
+          ["ON_TRACK", "AT_RISK", "BREACHED", "COMPLETED"].includes(incident.slaStatus),
+        );
+        if (tracked.length === 0) return null;
+        const compliant = tracked.filter((incident) =>
+          ["ON_TRACK", "COMPLETED"].includes(incident.slaStatus),
+        ).length;
+        return Math.round((compliant / tracked.length) * 100);
+      })(),
+
       averageResolutionMinutes: (() => {
         const resolvedIncidents = filteredDashboardIncidents.filter(
           (incident) =>
@@ -179,7 +195,7 @@ function Dashboard({
         );
 
         if (resolvedIncidents.length === 0) {
-          return 0;
+          return null;
         }
 
         const totalMinutes = resolvedIncidents.reduce((total, incident) => {
@@ -335,6 +351,32 @@ function Dashboard({
     void loadIncidents();
   }, []);
   useEffect(() => {
+    let cancelled = false;
+    const recentIncidentIds = [...incidents]
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .slice(0, 5)
+      .map((incident) => incident.id);
+
+    if (recentIncidentIds.length === 0) {
+      setRecentActivities([]);
+      setRecentActivityLoading(false);
+      return;
+    }
+
+    setRecentActivityLoading(true);
+    void Promise.allSettled(recentIncidentIds.map((incidentId) => getIncidentActivities(incidentId)))
+      .then((results) => {
+        if (cancelled) return;
+        const activityData = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+        setRecentActivities(activityData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5));
+      })
+      .finally(() => {
+        if (!cancelled) setRecentActivityLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [incidents]);
+  useEffect(() => {
     loadNotifications();
 
     const notificationInterval = setInterval(() => {
@@ -391,10 +433,15 @@ function Dashboard({
     LOW: 4,
   };
 
-  const sortedIncidents = [...filteredIncidents].sort(
-    (a, b) =>
-      (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99),
-  );
+  const sortedIncidents = [...filteredIncidents].sort((a, b) => {
+    if (incidentSort === "newest") {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    if (incidentSort === "oldest") {
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    }
+    return (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99);
+  });
 
   function updateForm(field: keyof CreateIncidentRequest, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -646,8 +693,8 @@ function Dashboard({
         <div className="sidebar-brand">
           <div className="sidebar-brand-icon">O</div>
           <div>
-            <h2>OpsPilot AI</h2>
-            <span>OPERATIONS PLATFORM</span>
+            <h2>OpsPilot</h2>
+            <span>SERVICE OPERATIONS</span>
           </div>
         </div>
 
@@ -709,7 +756,7 @@ function Dashboard({
 
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <strong>OpsPilot Workspace</strong>
+            <strong>{userName || "Workspace member"}</strong>
             {userRole} ACCOUNT
           </div>
           <button type="button" className="sidebar-logout" onClick={onLogout}>
@@ -721,10 +768,10 @@ function Dashboard({
       <main className="dashboard dashboard-main">
         <header className="dashboard-header">
           <div>
-            <p className="eyebrow">IT OPERATIONS INTELLIGENCE</p>
-            <h1>OpsPilot AI</h1>
+            <p className="eyebrow">SERVICE OPERATIONS / OVERVIEW</p>
+            <h1>Operations center</h1>
             <p className="subtitle">
-              Incident intelligence and resolution dashboard
+              Live incident health, service risk, and team workload
             </p>
           </div>
 
@@ -736,7 +783,7 @@ function Dashboard({
               aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
               title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
             >
-              {theme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode"}
+              {theme === "light" ? "Dark theme" : "Light theme"}
             </button>
 
             <button type="button" onClick={onOpenAIAssistant}>
@@ -750,21 +797,18 @@ function Dashboard({
 
             <button
               className="notification-bell"
+              type="button"
               onClick={() => setNotificationPanelOpen(!notificationPanelOpen)}
               aria-label="Toggle notifications"
+              aria-expanded={notificationPanelOpen}
             >
-              🔔
+              Notifications
               {unreadNotificationCount > 0 && (
                 <span className="notification-badge">
                   {unreadNotificationCount}
                 </span>
               )}
             </button>
-
-            <div className="incident-count">
-              <span>Total incidents</span>
-              <strong>{incidents.length}</strong>
-            </div>
 
             <button type="button" className="logout-button" onClick={onLogout}>
               Logout
@@ -827,8 +871,34 @@ function Dashboard({
           </div>
         </section>
 
+        <section className="critical-alerts" aria-labelledby="critical-alerts-title">
+          <div className="critical-alerts-heading">
+            <div>
+              <p className="section-kicker">PRIORITY RESPONSE</p>
+              <h2 id="critical-alerts-title">Critical incident alerts</h2>
+            </div>
+            <span>{loading ? "Loading" : `${incidents.filter((incident) => incident.severity === "CRITICAL" && incident.status !== "RESOLVED").length} active`}</span>
+          </div>
+          {loading ? <p className="critical-empty">Checking for active critical incidents…</p> : incidents.filter((incident) => incident.severity === "CRITICAL" && incident.status !== "RESOLVED").length === 0 ? (
+            <p className="critical-empty">No active critical incidents. Critical incidents will appear here when reported.</p>
+          ) : (
+            <div className="critical-alert-list">
+              {incidents.filter((incident) => incident.severity === "CRITICAL" && incident.status !== "RESOLVED").slice(0, 3).map((incident) => (
+                <button key={incident.id} type="button" className="critical-alert" onClick={() => { setSearch(incident.title); setSeverityFilter("ALL"); setPriorityFilter("ALL"); setStatusFilter("ALL"); document.querySelector(".incident-list")?.scrollIntoView({ behavior: "smooth" }); }}>
+                  <span className="critical-alert-mark">!</span>
+                  <span><strong>INC-{incident.id} · {incident.title}</strong><small>{incident.serviceName} · {incident.status.replace(/_/g, " ")} · {incident.slaStatus.replace(/_/g, " ")}</small></span>
+                  <span className="alert-arrow" aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
         <section className="analytics-section">
-          <h2>Incident Analytics</h2>
+          <div className="section-heading">
+            <div><p className="section-kicker">LIVE SERVICE HEALTH</p><h2>Incident overview</h2></div>
+            <span className="live-indicator">{loading ? "Loading incident data…" : "Updated from live incident records"}</span>
+          </div>
 
           <div className="dashboard-grid">
             <div
@@ -976,9 +1046,21 @@ function Dashboard({
               <span className="stat-card-hint">Review SLA incidents →</span>
             </div>
 
+            <div className="stat-card stat-card-critical">
+              <h3>Critical incidents</h3>
+              <p>{dashboardStats.critical}</p>
+              <span className="stat-card-hint">By reported severity</span>
+            </div>
+
+            <div className="stat-card stat-card-compliance">
+              <h3>SLA compliance</h3>
+              <p>{dashboardStats.slaCompliance === null ? "—" : `${dashboardStats.slaCompliance}%`}</p>
+              <span className="stat-card-hint">On track or completed</span>
+            </div>
+
             <div className="stat-card">
               <h3>Avg. Resolution Time</h3>
-              <p>{dashboardStats.averageResolutionMinutes} min</p>
+              <p>{dashboardStats.averageResolutionMinutes === null ? "—" : `${dashboardStats.averageResolutionMinutes} min`}</p>
             </div>
           </div>
           <div className="sla-overview-section">
@@ -1006,6 +1088,7 @@ function Dashboard({
               </div>
             </div>
           </div>
+          <div className="analytics-panels">
           <div className="severity-section">
             <h3>Incidents by Severity</h3>
             <div className="severity-chart">
@@ -1146,6 +1229,24 @@ function Dashboard({
               ))}
             </div>
           </div>
+          </div>
+          <div className="recent-activity-section">
+            <div className="recent-activity-heading"><div><p className="section-kicker">LATEST UPDATES</p><h3>Recent incident activity</h3></div><span>Most recently updated incidents</span></div>
+            {recentActivityLoading ? <p className="activity-empty" role="status">Loading recent activity…</p> : recentActivities.length === 0 ? <p className="activity-empty">No recent activity is available.</p> : (
+              <ol className="recent-activity-list">
+                {recentActivities.map((activity) => (
+                  <li key={activity.id}>
+                    <span className="activity-marker" />
+                    <button type="button" onClick={() => { void handleViewActivity(activity.incidentId); document.querySelector(".incident-list")?.scrollIntoView({ behavior: "smooth" }); }}>
+                      <strong>{activity.action.replace(/_/g, " ")} · INC-{activity.incidentId}</strong>
+                      <span>{activity.description}</span>
+                      <small>{new Date(activity.createdAt).toLocaleString()}</small>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </section>
         <section className="incident-section">
           <h2>Create Incident</h2>
@@ -1271,23 +1372,35 @@ function Dashboard({
               <option value="MEDIUM">Medium</option>
               <option value="LOW">Low</option>
             </select>
+            <select aria-label="Sort incidents" value={incidentSort} onChange={(event) => setIncidentSort(event.target.value)}>
+              <option value="priority">Sort: priority</option>
+              <option value="newest">Sort: newest</option>
+              <option value="oldest">Sort: oldest</option>
+            </select>
           </div>
 
           <p className="filter-count">
             Showing {filteredIncidents.length} of {incidents.length} incidents
           </p>
 
-          {loading && <p>Loading incidents...</p>}
+          {loading && <p role="status">Loading incidents…</p>}
 
           {!loading && !error && incidents.length === 0 && (
             <p>No incidents yet. Create your first incident above.</p>
+          )}
+
+          {!loading && incidents.length > 0 && filteredIncidents.length === 0 && (
+            <div className="empty-state">
+              <strong>No incidents match these filters.</strong>
+              <button type="button" onClick={() => { setSearch(""); setSeverityFilter("ALL"); setStatusFilter("ALL"); setPriorityFilter("ALL"); setSlaFilter("ALL"); }}>Clear filters</button>
+            </div>
           )}
 
           <div className="incident-list">
             {sortedIncidents.map((incident) => (
               <article className="incident-card" key={incident.id}>
                 <div className="incident-card-heading">
-                  <h3>{incident.title}</h3>
+                  <h3><span className="incident-id">INC-{incident.id}</span>{incident.title}</h3>
 
                   <div className="incident-badges">
                     <span
@@ -1329,15 +1442,16 @@ function Dashboard({
 
                   <label className="status-control">
                     Status:
-                    <select
+                  <select
                       value={incident.status}
                       onChange={(event) =>
                         void handleStatusChange(incident.id, event.target.value)
                       }
                     >
-                      <option value="OPEN">Open</option>
-                      <option value="IN_PROGRESS">In Progress</option>
-                      <option value="RESOLVED">Resolved</option>
+                      <option value={incident.status}>{incident.status.replace(/_/g, " ")}</option>
+                      {((incident.status === "OPEN" && ["IN_PROGRESS", "RESOLVED"]) || (incident.status === "IN_PROGRESS" && ["OPEN", "RESOLVED"]) || (incident.status === "RESOLVED" && ["OPEN"]) as string[]).map((status) => (
+                        <option key={status} value={status}>{status.replace(/_/g, " ")}</option>
+                      ))}
                     </select>
                   </label>
 
@@ -1346,12 +1460,13 @@ function Dashboard({
                   </span>
                 </div>
 
-                <div className="assignment-section">
+                {userRole === "ADMIN" || userRole === "MANAGER" ? <div className="assignment-section">
                   <label htmlFor={`assignee-${incident.id}`}>Assigned To</label>
 
                   <select
                     id={`assignee-${incident.id}`}
                     value={incident.assignedToId ?? ""}
+                    disabled={incident.status === "RESOLVED"}
                     onChange={(e) =>
                       handleAssignIncident(incident.id, Number(e.target.value))
                     }
@@ -1364,9 +1479,9 @@ function Dashboard({
                       </option>
                     ))}
                   </select>
-                </div>
+                </div> : <div className="assignment-readonly"><span>Assigned to</span><strong>{incident.assignedToId == null ? "Unassigned" : teamMembers.find((member) => member.id === incident.assignedToId)?.name ?? `Team member #${incident.assignedToId}`}</strong></div>}
 
-                <button
+                {(userRole === "ADMIN" || userRole === "MANAGER") && <button
                   type="button"
                   onClick={() => void handleRecommendAssignee(incident)}
                   disabled={recommendationLoading}
@@ -1375,7 +1490,7 @@ function Dashboard({
                   recommendationIncidentId === incident.id
                     ? "Analyzing..."
                     : "Recommend Assignee (AI)"}
-                </button>
+                </button>}
 
                 {recommendationIncidentId === incident.id && (
                   <div className="ai-recommendation">
@@ -1396,12 +1511,13 @@ function Dashboard({
                 >
                   {resolutionLoading && resolutionIncidentId === incident.id
                     ? "Generating Resolution..."
-                    : "✦ AI Resolve"}
+                    : "Generate AI guidance"}
                 </button>
 
                 {resolutionIncidentId === incident.id && (
                   <div className="ai-recommendation">
-                    <h4>✦ AI Incident Resolution Report</h4>
+                    <h4>AI-generated resolution guidance</h4>
+                    <p className="ai-guidance-note">Recommendations are advisory and require operator review. No changes are applied automatically.</p>
 
                     {resolutionLoading ? (
                       <p>
@@ -1416,12 +1532,12 @@ function Dashboard({
                   </div>
                 )}
 
-                <button
+                {recommendationIncidentId === incident.id && recommendation && <button
                   type="button"
                   onClick={() => void handleAcceptRecommendation(incident.id)}
                 >
                   Accept Recommendation
-                </button>
+                </button>}
 
                 <button
                   type="button"
@@ -1595,7 +1711,7 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() =>
     Boolean(getAuthToken()),
   );
-  const [authPage, setAuthPage] = useState<"login" | "register">("login");
+  const [authPage, setAuthPage] = useState<"landing" | "login" | "register">("landing");
   const [showAdminUsers, setShowAdminUsers] = useState(false);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
   const currentUser = getCurrentUser();
@@ -1603,11 +1719,21 @@ function App() {
   function handleLogout() {
     clearAuthSession();
     setIsAuthenticated(false);
-    setAuthPage("login");
+    setAuthPage("landing");
     setShowAdminUsers(false);
   }
 
   if (!isAuthenticated) {
+    if (authPage === "landing") {
+      return (
+        <LandingPage
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onSignIn={() => setAuthPage("login")}
+        />
+      );
+    }
+
     if (authPage === "register") {
       return (
         <Register
@@ -1621,6 +1747,7 @@ function App() {
       <Login
         onLoginSuccess={() => setIsAuthenticated(true)}
         onSwitchToRegister={() => setAuthPage("register")}
+        onBackToLanding={() => setAuthPage("landing")}
       />
     );
   }
@@ -1638,6 +1765,7 @@ function App() {
   return (
     <AIAssistant
       theme={theme}
+      userRole={currentUser?.role ?? ""}
       onToggleTheme={handleToggleTheme}
       onBack={() => setShowAIAssistant(false)}
     />
@@ -1649,6 +1777,7 @@ function App() {
       userRole={currentUser?.role ?? ""}
       onOpenAdminUsers={() => setShowAdminUsers(true)}
       onOpenAIAssistant={() => setShowAIAssistant(true)}
+      userName={currentUser?.fullName ?? ""}
       theme={theme}
       onToggleTheme={handleToggleTheme}
     />

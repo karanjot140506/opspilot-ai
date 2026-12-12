@@ -1316,8 +1316,8 @@
 }
 
 :root[data-theme="dark"] .ai-resolution-markdown code {
-  background: rgba(139, 92, 246, 0.16);
-  color: #c4b5fd;
+  background: rgba(229, 138, 54, 0.17);
+  color: #ffd194;
 }
 
 /* Responsive */
@@ -1857,15 +1857,15 @@
 
 .incident-card > button:nth-of-type(1),
 .incident-card > button:nth-of-type(2) {
-  background: linear-gradient(135deg, #4f46e5, #8b5cf6);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--brand-blue), var(--brand-amber));
+  color: #241609;
   border-color: transparent;
 }
 
 .incident-card > button:nth-of-type(1):hover,
 .incident-card > button:nth-of-type(2):hover {
-  color: #ffffff;
-  box-shadow: 0 5px 18px rgba(139, 92, 246, 0.25);
+  color: #241609;
+  box-shadow: 0 5px 18px rgba(198, 106, 24, 0.25);
 }
 
 /* Assignment and status controls */
@@ -1924,9 +1924,9 @@
 .ai-recommendation {
   margin: 18px 0;
   padding: 20px;
-  border: 1px solid rgba(139, 92, 246, 0.25);
+  border: 1px solid color-mix(in srgb,var(--brand-violet) 25%,var(--border-color));
   border-radius: 14px;
-  background: rgba(139, 92, 246, 0.07);
+  background: color-mix(in srgb,var(--brand-violet-soft) 56%,var(--bg-secondary));
 }
 
 .ai-recommendation h4 {

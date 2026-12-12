@@ -208,7 +208,7 @@
   gap: 10px;
   margin-top: 22px;
   padding: 13px;
-  border: 1px solid rgba(139, 92, 246, 0.15);
+  border: 1px solid color-mix(in srgb,var(--brand-violet) 15%,transparent);
   border-radius: 10px;
   background: var(--brand-violet-soft);
 }
@@ -450,7 +450,7 @@
   width: 58px;
   height: 58px;
   margin: 0 auto 20px;
-  border: 1px solid rgba(139, 92, 246, 0.2);
+  border: 1px solid color-mix(in srgb,var(--brand-violet) 20%,transparent);
   border-radius: 18px;
   font-size: 27px;
 }
@@ -514,10 +514,10 @@
   height: 40px;
   border-radius: 13px;
   color: #ffffff;
-  background: linear-gradient(135deg, #6366f1, #a855f7);
+  background: linear-gradient(135deg, var(--brand-blue), var(--brand-amber));
   font-size: 17px;
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 4px 12px color-mix(in srgb,var(--brand-violet) 22%,transparent);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -576,7 +576,7 @@
   gap: 8px;
   margin-top: 15px;
   padding: 13px;
-  border: 1px solid rgba(139, 92, 246, 0.2);
+  border: 1px solid color-mix(in srgb,var(--brand-violet) 20%,transparent);
   border-radius: 10px;
   background: var(--brand-violet-soft);
   font-size: 11px;
@@ -735,29 +735,24 @@
     padding: 16px;
   }
 }
-.theme-toggle {
-  margin-top: 18px;
-}
-
-
 .ai-input-footer button {
   min-width: 120px;
   padding: 12px 22px;
   border: none;
   border-radius: 11px;
   color: #ffffff;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
+  background: var(--gradient-ai);
   font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.3px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 4px 12px color-mix(in srgb,var(--brand-violet) 22%,transparent);
   transition: all 0.25s ease;
 }
 
 .ai-input-footer button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 7px 18px rgba(139, 92, 246, 0.3);
+  box-shadow: 0 7px 18px color-mix(in srgb,var(--brand-violet) 32%,transparent);
 }
 
 .ai-input-footer button:active:not(:disabled) {

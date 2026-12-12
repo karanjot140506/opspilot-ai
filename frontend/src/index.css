@@ -1,16 +1,18 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
 :root {
   /* Brand colors */
-  --brand-blue: #2563eb;
-  --brand-blue-dark: #1d4ed8;
-  --brand-blue-soft: #eff6ff;
+  --brand-blue: #bd5b16;
+  --brand-blue-dark: #98430c;
+  --brand-blue-soft: #fff0e3;
 
   --brand-emerald: #10b981;
   --brand-emerald-dark: #059669;
   --brand-emerald-soft: #ecfdf5;
 
-  --brand-violet: #8b5cf6;
-  --brand-violet-soft: #f5f3ff;
+  --brand-violet: #c66a18;
+  --brand-violet-soft: #fff2df;
 
   --brand-red: #ef4444;
   --brand-red-soft: #fef2f2;
@@ -35,8 +37,8 @@
   --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.09);
 
   --gradient-brand: linear-gradient(135deg, #2563eb, #10b981);
-  --gradient-ai: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
-  --gradient-premium: linear-gradient(120deg, #2563eb, #10b981, #8b5cf6);
+  --gradient-ai: linear-gradient(135deg, #bd5b16, #e58a36, #f4bd62);
+  --gradient-premium: linear-gradient(120deg, #bd5b16, #10b981, #f4bd62);
 
   /* Typography */
   --font-primary: Inter, "Segoe UI", Roboto, Arial, sans-serif;
@@ -72,9 +74,9 @@
   --border-color: #263449;
   --border-strong: #3b4b61;
 
-  --brand-blue-soft: rgba(37, 99, 235, 0.16);
+  --brand-blue-soft: rgba(189, 91, 22, 0.16);
   --brand-emerald-soft: rgba(16, 185, 129, 0.14);
-  --brand-violet-soft: rgba(139, 92, 246, 0.16);
+  --brand-violet-soft: rgba(229, 138, 54, 0.17);
   --brand-red-soft: rgba(239, 68, 68, 0.14);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
