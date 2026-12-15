@@ -28,8 +28,8 @@ export interface CreateIncidentRequest {
   priority: string;
 }
 
-const API_BASE_URL = "http://localhost:8080/api/incidents";
-const BASE_URL = "http://localhost:8080";
+const API_BASE_URL = "/api/incidents";
+const BASE_URL = "";
 
 function authHeaders(): HeadersInit {
   const token = getAuthToken();
