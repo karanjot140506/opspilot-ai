@@ -22,6 +22,8 @@ jobs:
           POSTGRES_PASSWORD: ci-opspilot-password
         ports:
           - 5432:5432
+        volumes:
+          - ${{ github.workspace }}/infrastructure/postgres/init/01-enable-pgvector.sql:/docker-entrypoint-initdb.d/01-enable-pgvector.sql:ro
         options: >-
           --health-cmd "pg_isready -U opspilot -d opspilot"
           --health-interval 5s
