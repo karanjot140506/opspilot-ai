@@ -77,6 +77,9 @@ public class SecurityConfig {
 
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+                    // Container orchestration probes expose status only; health details remain role-restricted.
+                    .requestMatchers("/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                     .requestMatchers(HttpMethod.DELETE, "/api/knowledge/documents/**")
