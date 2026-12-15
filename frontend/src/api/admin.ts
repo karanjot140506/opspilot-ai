@@ -1,5 +1,5 @@
 
-const API_BASE_URL = "http://localhost:8080/api/admin/users";
+const API_BASE_URL = "/api/admin/users";
 
 export interface AdminUser {
   id: number;
