@@ -56,15 +56,16 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .headers(headers -> headers
-                    .contentTypeOptions(contentType -> {})
-                    .frameOptions(frame -> frame.deny())
-                    .referrerPolicy(referrer -> referrer
-                            .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                    .permissionsPolicy(permissions -> permissions
-                            .policy("camera=(), microphone=(), geolocation=()"))
-                    .contentSecurityPolicy(csp -> csp
-                            .policyDirectives("object-src 'none'; base-uri 'self'; frame-ancestors 'none'")))
+            .headers(headers -> {
+                headers.contentTypeOptions(contentType -> {});
+                headers.frameOptions(frame -> frame.deny());
+                headers.referrerPolicy(referrer -> referrer
+                        .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                headers.permissionsPolicy(permissions ->
+                        permissions.policy("camera=(), microphone=(), geolocation=()"));
+                headers.contentSecurityPolicy(csp ->
+                        csp.policyDirectives("object-src 'none'; base-uri 'self'; frame-ancestors 'none'"));
+            })
             .sessionManagement(session ->
                     session.sessionCreationPolicy(
                             SessionCreationPolicy.STATELESS
