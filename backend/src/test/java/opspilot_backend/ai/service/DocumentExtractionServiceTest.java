@@ -32,6 +32,21 @@ class DocumentExtractionServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.extractText(textFile("broken.pdf", "not a pdf".getBytes(StandardCharsets.UTF_8))));
     }
 
+
+    @Test void rejectsBinaryContentDisguisedAsTxt() {
+        var service = new DocumentExtractionService(properties());
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> service.extractText(textFile("binary.txt", new byte[]{65, 0, 66})))
+                .getMessage().contains("plain UTF-8 text"));
+    }
+
+    @Test void rejectsPdfContentDisguisedAsTxt() {
+        var service = new DocumentExtractionService(properties());
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> service.extractText(textFile("document.txt", "%PDF-1.7".getBytes(StandardCharsets.UTF_8))))
+                .getMessage().contains("PDF content"));
+    }
+
     @Test void rejectsMalformedUtf8InsteadOfReplacingBytes() {
         var service = new DocumentExtractionService(properties());
         assertEquals("TXT files must contain valid UTF-8 text",
