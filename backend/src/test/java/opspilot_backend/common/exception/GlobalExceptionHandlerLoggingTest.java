@@ -10,8 +10,41 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.http.HttpStatus;
 
 class GlobalExceptionHandlerLoggingTest {
+    @Test
+    void mapsDependencyTimeoutsToGeneric503WithoutExposingExceptionDetails() {
+        String sensitive = "internal-ollama-url-and-prompt";
+        var response = new GlobalExceptionHandler().handleAiDependencyFailure(
+                new ResourceAccessException(sensitive), new MockHttpServletRequest("POST", "/api/knowledge/ask"));
+        assertEquals(503, response.getStatusCode().value());
+        assertEquals("An AI service is temporarily unavailable.", response.getBody().message());
+        assertFalse(response.getBody().message().contains(sensitive));
+    }
+
+    @Test
+    void mapsUpstreamServerErrorsButKeepsClientAndProgrammingErrorsAsServerErrors() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        var request = new MockHttpServletRequest("POST", "/api/ai/diagnose");
+        assertEquals(503, handler.handleAiDependencyFailure(
+                HttpServerErrorException.create(HttpStatus.BAD_GATEWAY, "upstream", null, null, null), request)
+                .getStatusCode().value());
+        assertEquals(500, handler.handleAiDependencyFailure(
+                new IllegalStateException("bug"), request).getStatusCode().value());
+    }
+
+    @Test
+    void preservesValidationStatusAndMessage() {
+        var response = new GlobalExceptionHandler().handleIllegalArgument(
+                new IllegalArgumentException("Search question cannot be empty"),
+                new MockHttpServletRequest("POST", "/api/knowledge/search"));
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("Search question cannot be empty", response.getBody().message());
+    }
+
     @Test
     void logsMessageFreeStackTraceAndKeepsUnexpectedResponseGeneric() {
         Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);

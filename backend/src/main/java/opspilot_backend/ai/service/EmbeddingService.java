@@ -19,7 +19,11 @@ public class EmbeddingService {
         try {
             embedding = embeddingModel.embed(text);
         } catch (RuntimeException exception) {
-            throw new EmbeddingGenerationException("Unable to generate an embedding from the configured model.", exception);
+            if (AiDependencyFailure.causedByDependencyFailure(exception)) {
+                throw new EmbeddingGenerationException(
+                        "Unable to generate an embedding from the configured model.", exception);
+            }
+            throw exception;
         }
 
         if (embedding == null || embedding.length == 0) {

@@ -7,6 +7,8 @@ import opspilot_backend.auth.config.CorrelationIdFilter;
 import opspilot_backend.common.dto.ApiErrorResponse;
 import opspilot_backend.common.logging.SafeLogThrowable;
 import opspilot_backend.incident.service.IncidentNotFoundException;
+import opspilot_backend.ai.service.AiDependencyFailure;
+import opspilot_backend.ai.service.EmbeddingGenerationException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +19,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.ai.retry.TransientAiException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -139,6 +144,20 @@ public class GlobalExceptionHandler {
                 request,
                 null
         );
+    }
+
+    @ExceptionHandler({ResourceAccessException.class, RestClientResponseException.class,
+            TransientAiException.class, EmbeddingGenerationException.class})
+    public ResponseEntity<ApiErrorResponse> handleAiDependencyFailure(
+            RuntimeException ex,
+            HttpServletRequest request) {
+        if (AiDependencyFailure.causedByDependencyFailure(ex)
+                || (ex instanceof EmbeddingGenerationException embeddingException
+                    && embeddingException.isDependencyFailure())) {
+            return buildResponse(HttpStatus.SERVICE_UNAVAILABLE,
+                    "An AI service is temporarily unavailable.", request, null);
+        }
+        return handleGeneralException(ex, request);
     }
 
     @ExceptionHandler(Exception.class)

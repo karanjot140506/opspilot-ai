@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.sql.DataSource;
+import com.zaxxer.hikari.HikariDataSource;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
@@ -62,6 +63,7 @@ class KnowledgeIngestionPostgresIntegrationTest {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("app.jwt.secret", () -> "test-only-signing-key-not-used-for-production");
+        registry.add("spring.ai.ollama.base-url", () -> "http://127.0.0.1:1");
     }
 
     @Autowired private Flyway flyway;
@@ -96,6 +98,12 @@ class KnowledgeIngestionPostgresIntegrationTest {
                 where c.relname = 'knowledge_chunks' and a.attname = 'embedding'
                 """, String.class));
         // Context startup also proves ddl-auto=validate accepted the Flyway-created schema.
+    }
+
+    @Test
+    void hikariConnectionAcquisitionWaitIsExplicitlyBounded() {
+        HikariDataSource hikari = assertInstanceOf(HikariDataSource.class, dataSource);
+        assertEquals(5_000L, hikari.getConnectionTimeout());
     }
 
     @Test
@@ -239,21 +247,27 @@ class KnowledgeIngestionPostgresIntegrationTest {
 
         mockMvc.perform(get("/actuator/health/readiness")
                         .with(user("engineer@example.test").roles("ENGINEER")))
-                .andExpect(result -> assertTrue(result.getResponse().getStatus() == 200
-                        || result.getResponse().getStatus() == 503))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("11434"))));
 
         mockMvc.perform(get("/actuator/health/readiness")
                         .with(user("admin@example.test").roles("ADMIN")))
-                .andExpect(result -> assertTrue(result.getResponse().getStatus() == 200
-                        || result.getResponse().getStatus() == 503))
-                .andExpect(jsonPath("$.components.ollama.status").exists())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.ollama").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("11434"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("llama3.2"))));
+
+        mockMvc.perform(get("/actuator/health/ollama")
+                        .with(user("admin@example.test").roles("ADMIN")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value("DOWN"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("127.0.0.1"))));
     }
 
     private long createDocument(String status, String label) {

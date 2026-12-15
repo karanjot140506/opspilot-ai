@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.web.client.ResourceAccessException;
 
 class EmbeddingServiceTest {
     private final EmbeddingModel model = mock(EmbeddingModel.class);
@@ -39,8 +40,15 @@ class EmbeddingServiceTest {
     }
 
     @Test void convertsModelFailuresToClearApplicationException() {
-        when(model.embed("down")).thenThrow(new IllegalStateException("model unavailable"));
+        when(model.embed("down")).thenThrow(new ResourceAccessException("transport failed"));
         var failure = assertThrows(EmbeddingGenerationException.class, () -> service.generateEmbedding("down"));
         assertEquals("Unable to generate an embedding from the configured model.", failure.getMessage());
+        assertTrue(failure.isDependencyFailure());
+    }
+
+    @Test
+    void doesNotClassifyProgrammingFailuresAsDependencyFailures() {
+        when(model.embed("bug")).thenThrow(new IllegalStateException("unexpected programming error"));
+        assertThrows(IllegalStateException.class, () -> service.generateEmbedding("bug"));
     }
 }

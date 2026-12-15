@@ -69,9 +69,12 @@ public class KnowledgeDocumentController {
             );
 
         } catch (EmbeddingGenerationException exception) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
-                    Map.of("error", "Document embedding is temporarily unavailable; no document was stored.")
-            );
+            if (exception.isDependencyFailure()) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                        Map.of("error", "Document embedding is temporarily unavailable; no document was stored.")
+                );
+            }
+            throw exception;
         }
     }
 

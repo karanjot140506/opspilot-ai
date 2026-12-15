@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.web.client.ResourceAccessException;
 
 import opspilot_backend.ai.repository.KnowledgeSearchRepository.KnowledgeSearchResult;
 
@@ -77,11 +78,12 @@ class KnowledgeAnswerServiceTest {
     void propagatesChatModelFailures() {
         when(searchService.search("Database failure", 5)).thenReturn(List.of(
                 result(1, 1, "Database Runbook", 0, "Check database health.")));
-        RuntimeException failure = new RuntimeException("chat provider unavailable");
+        RuntimeException failure = new ResourceAccessException("chat provider unavailable");
         when(response.content()).thenThrow(failure);
 
         assertSame(failure, assertThrows(RuntimeException.class,
                 () -> service.askQuestion("Database failure")));
+        verify(request, times(1)).call();
     }
 
     private static KnowledgeSearchResult result(long chunkId, long documentId, String title,
