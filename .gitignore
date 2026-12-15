@@ -21,3 +21,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local troubleshooting and generated files
+backend/*.txt
