@@ -67,6 +67,8 @@ public class DocumentExtractionService {
             );
         }
 
+        validateFileContent(file, extension);
+
         String extractedText;
         try {
             extractedText = "pdf".equals(extension)
@@ -87,6 +89,39 @@ public class DocumentExtractionService {
         }
 
         return extractedText.trim();
+    }
+
+
+    private void validateFileContent(MultipartFile file, String extension) throws IOException {
+        try (InputStream input = file.getInputStream()) {
+            byte[] prefix = input.readNBytes(5);
+            boolean isPdf = prefix.length == 5
+                    && prefix[0] == '%'
+                    && prefix[1] == 'P'
+                    && prefix[2] == 'D'
+                    && prefix[3] == 'F'
+                    && prefix[4] == '-';
+
+            if ("pdf".equals(extension) && !isPdf) {
+                throw new IllegalArgumentException("PDF files must contain a valid PDF signature");
+            }
+            if ("txt".equals(extension)) {
+                if (isPdf) {
+                    throw new IllegalArgumentException("PDF content cannot be uploaded with a TXT extension");
+                }
+                for (byte value : prefix) {
+                    if (value == 0) {
+                        throw new IllegalArgumentException("TXT files must contain plain UTF-8 text");
+                    }
+                }
+                int value;
+                while ((value = input.read()) != -1) {
+                    if (value == 0) {
+                        throw new IllegalArgumentException("TXT files must contain plain UTF-8 text");
+                    }
+                }
+            }
+        }
     }
 
     private String extractPdf(MultipartFile file) throws IOException {
