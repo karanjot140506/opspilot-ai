@@ -1,7 +1,7 @@
 
 import { getAuthToken } from "./authStorage";
 
-const API_BASE_URL = "http://localhost:8080/api/knowledge";
+const API_BASE_URL = "/api/knowledge";
 
 function getAuthHeaders(): HeadersInit {
   const token = getAuthToken();
