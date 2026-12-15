@@ -107,6 +107,10 @@ public class SecurityConfig {
             )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(
+                    new ApiRateLimitFilter(),
+                    JwtAuthenticationFilter.class
+            )
+            .addFilterBefore(
                     jwtAuthenticationFilter,
                     UsernamePasswordAuthenticationFilter.class
             )
