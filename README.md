@@ -733,3 +733,101 @@ Add the appropriate license information here before distributing the project.
   <strong>OpsPilot AI</strong><br/>
   Building better incident management workflows.
 </p>
+
+---
+
+## 🐳 Containerized Deployment
+
+The repository includes a Docker Compose deployment for PostgreSQL, the Spring Boot API, and the production React frontend. Ollama remains an external dependency and is not bundled into the application images.
+
+### Prerequisites
+
+- Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin (Linux).
+- Ollama running on the host if AI features are required.
+- The Ollama models configured below pulled on the host.
+
+### Configure secrets
+
+From the repository root, copy the example environment file:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item infrastructure/.env.example infrastructure/.env
+```
+
+**Linux/macOS:**
+
+```bash
+cp infrastructure/.env.example infrastructure/.env
+```
+
+Edit `infrastructure/.env` and replace `DB_PASSWORD` and `JWT_SECRET` with unique, strong random values. Never commit this file. For a public deployment, set `CORS_ALLOWED_ORIGINS` to the exact browser origin(s) that should be trusted.
+
+### Prepare Ollama (optional, for AI features)
+
+Install/start Ollama on the host, then pull the configured models:
+
+```bash
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+The Compose configuration points the backend at `host.docker.internal:11434`. On Linux, the Compose `extra_hosts` entry maps this hostname to the host gateway. If Ollama runs elsewhere, set `OLLAMA_BASE_URL` in `infrastructure/.env` to a URL reachable from the backend container.
+
+### Build and start the stack
+
+Run from the repository root:
+
+```bash
+docker compose --env-file infrastructure/.env -f infrastructure/docker-compose.yml up --build -d
+```
+
+Open the frontend at `http://localhost` (or the port configured by `FRONTEND_PORT`). The Nginx frontend serves the React application and proxies `/api` requests to Spring Boot. The backend waits for PostgreSQL's health check, and the frontend waits for backend readiness.
+
+Useful commands:
+
+```bash
+# View service status
+docker compose --env-file infrastructure/.env -f infrastructure/docker-compose.yml ps
+
+# Follow application logs
+docker compose --env-file infrastructure/.env -f infrastructure/docker-compose.yml logs -f backend frontend
+
+# Stop containers (database data remains in the named volume)
+docker compose --env-file infrastructure/.env -f infrastructure/docker-compose.yml down
+```
+
+Do not use `docker compose down -v` unless you intentionally want to delete the PostgreSQL data volume.
+
+### Database backup and restore
+
+Create a logical backup:
+
+```bash
+docker exec opspilot-postgres pg_dump -U opspilot -d opspilot -Fc -f /tmp/opspilot.dump
+docker cp opspilot-postgres:/tmp/opspilot.dump ./opspilot.dump
+```
+
+Restore into a deliberately prepared target database (this overwrites conflicting objects):
+
+```bash
+docker cp ./opspilot.dump opspilot-postgres:/tmp/opspilot.dump
+docker exec opspilot-postgres pg_restore -U opspilot -d opspilot --clean --if-exists /tmp/opspilot.dump
+```
+
+Store backups securely outside the repository and test restoration periodically. For production, use scheduled off-host backups and a documented recovery procedure.
+
+### Continuous integration
+
+GitHub Actions runs the backend Maven verification suite and the frontend lint/build on pushes to `main` and phase branches, and on pull requests targeting `main`.
+
+### Deployment notes
+
+- The backend container runs as a non-root user.
+- Database and backend health checks gate service startup.
+- PostgreSQL data is stored in the named `postgres_data` volume.
+- The backend is not directly published to the host; browser API traffic goes through Nginx.
+- Set `CORS_ALLOWED_ORIGINS` to trusted origins only. Do not use a wildcard.
+- Keep secrets in the deployment environment, not in Git.
+- This Compose setup is a single-host deployment baseline, not a highly available or horizontally scaled production architecture.
