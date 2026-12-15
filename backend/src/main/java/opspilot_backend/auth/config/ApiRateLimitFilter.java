@@ -89,6 +89,8 @@ public final class ApiRateLimitFilter extends OncePerRequestFilter {
         }
         if (path.startsWith("/api/ai/resolve/")
                 || "/api/ai/diagnose".equals(path)
+                || "/api/ai/recommend-assignee".equals(path)
+                || "/api/ai/test-embedding".equals(path)
                 || "/api/knowledge/ask".equals(path)
                 || "/api/knowledge/search".equals(path)
                 || "/api/knowledge/documents".equals(path)) {
