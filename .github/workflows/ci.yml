@@ -13,6 +13,25 @@ jobs:
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: opspilot
+          POSTGRES_USER: opspilot
+          POSTGRES_PASSWORD: ci-opspilot-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U opspilot -d opspilot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/opspilot
+      DB_USERNAME: opspilot
+      DB_PASSWORD: ci-opspilot-password
+      JWT_SECRET: ci-only-jwt-secret-for-github-actions-0123456789abcdef0123456789abcdef
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
