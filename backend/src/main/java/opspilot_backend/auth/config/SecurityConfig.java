@@ -65,7 +65,7 @@ public class SecurityConfig {
                     .permissionsPolicy(permissions -> permissions
                             .policy("camera=(), microphone=(), geolocation=()"))
                     .contentSecurityPolicy(csp -> csp
-                            .policyDirectives("default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")))
+                            .policyDirectives("object-src 'none'; base-uri 'self'; frame-ancestors 'none'")))
             .sessionManagement(session ->
                     session.sessionCreationPolicy(
                             SessionCreationPolicy.STATELESS
