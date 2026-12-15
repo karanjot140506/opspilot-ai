@@ -114,7 +114,7 @@ public class SecurityConfig {
                     correlationIdFilter,
                     JwtAuthenticationFilter.class
             )
-            .addFilterBefore(
+            .addFilterAfter(
                     new ApiRateLimitFilter(),
                     CorrelationIdFilter.class
             );
