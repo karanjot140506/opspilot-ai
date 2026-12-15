@@ -24,7 +24,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 import java.util.Arrays;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 
 @EnableMethodSecurity
 @Configuration
@@ -107,16 +106,16 @@ public class SecurityConfig {
             )
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(
-                    new ApiRateLimitFilter(),
-                    JwtAuthenticationFilter.class
-            )
-            .addFilterBefore(
                     jwtAuthenticationFilter,
                     UsernamePasswordAuthenticationFilter.class
             )
             .addFilterBefore(
                     correlationIdFilter,
                     JwtAuthenticationFilter.class
+            )
+            .addFilterBefore(
+                    new ApiRateLimitFilter(),
+                    CorrelationIdFilter.class
             );
 
         return http.build();
