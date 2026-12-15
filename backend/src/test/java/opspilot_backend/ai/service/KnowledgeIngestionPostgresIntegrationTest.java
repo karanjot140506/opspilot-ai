@@ -235,8 +235,12 @@ class KnowledgeIngestionPostgresIntegrationTest {
 
     @Test
     void actuatorHealthIsAuthenticatedAndHealthDetailsAreAdminOnly() throws Exception {
+        // Orchestrators must be able to read probe status without credentials.
+        // Component details remain hidden from unauthenticated callers.
         mockMvc.perform(get("/actuator/health/liveness"))
-                .andExpect(status().isForbidden())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist())
                 .andExpect(header().exists("X-Correlation-ID"));
 
         mockMvc.perform(get("/actuator/health/liveness")
