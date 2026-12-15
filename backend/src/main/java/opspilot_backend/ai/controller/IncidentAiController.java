@@ -3,13 +3,11 @@ package opspilot_backend.ai.controller;
 
 import opspilot_backend.ai.service.IncidentAiService;
 import opspilot_backend.ai.service.IncidentResolutionService;
-import opspilot_backend.ai.service.IncidentResolutionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/ai")
-@CrossOrigin(origins = "http://localhost:5173")
 public class IncidentAiController {
 
     private final IncidentAiService incidentAiService;
