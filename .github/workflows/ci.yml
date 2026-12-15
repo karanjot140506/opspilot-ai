@@ -22,8 +22,6 @@ jobs:
           POSTGRES_PASSWORD: ci-opspilot-password
         ports:
           - 5432:5432
-        volumes:
-          - ${{ github.workspace }}/infrastructure/postgres/init/01-enable-pgvector.sql:/docker-entrypoint-initdb.d/01-enable-pgvector.sql:ro
         options: >-
           --health-cmd "pg_isready -U opspilot -d opspilot"
           --health-interval 5s
@@ -43,6 +41,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Enable pgvector extension
+        env:
+          PGPASSWORD: ci-opspilot-password
+        run: psql -h localhost -U opspilot -d opspilot -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector;"
       - name: Run backend tests
         working-directory: backend
         run: chmod +x mvnw && ./mvnw -B verify
