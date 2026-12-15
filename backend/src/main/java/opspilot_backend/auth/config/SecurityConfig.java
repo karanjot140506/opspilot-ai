@@ -22,6 +22,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.Arrays;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 
 @EnableMethodSecurity
 @Configuration
@@ -31,6 +34,9 @@ public class SecurityConfig {
     private final CorrelationIdFilter correlationIdFilter;
     private final CustomUserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.security.cors.allowed-origins:http://localhost:5173}")
+    private String allowedCorsOrigins;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
@@ -51,6 +57,15 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .headers(headers -> headers
+                    .contentTypeOptions(contentType -> {})
+                    .frameOptions(frame -> frame.deny())
+                    .referrerPolicy(referrer -> referrer
+                            .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                    .permissionsPolicy(permissions -> permissions
+                            .policy("camera=(), microphone=(), geolocation=()"))
+                    .contentSecurityPolicy(csp -> csp
+                            .policyDirectives("default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")))
             .sessionManagement(session ->
                     session.sessionCreationPolicy(
                             SessionCreationPolicy.STATELESS
@@ -135,9 +150,17 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
-        );
+        List<String> trustedOrigins = Arrays.stream(allowedCorsOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .distinct()
+                .toList();
+
+        if (trustedOrigins.isEmpty() || trustedOrigins.contains("*")) {
+            throw new IllegalStateException(
+                    "app.security.cors.allowed-origins must contain explicit trusted origins; wildcard origins are not allowed with credentials");
+        }
+        configuration.setAllowedOrigins(trustedOrigins);
 
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
