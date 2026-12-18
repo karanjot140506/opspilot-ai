@@ -21,6 +21,7 @@ import {
   type Notification,
 } from "./api/incidents";
 import { resolveIncident } from "./api/ai";
+import { warmUpBackend } from "./api/auth";
 import Login from "./components/Login";
 import Register from "./components/Register";
 import ReactMarkdown from "react-markdown";
@@ -1695,6 +1696,10 @@ function Dashboard({
 }
 
 function App() {
+  useEffect(() => {
+    void warmUpBackend();
+  }, []);
+
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const savedTheme = localStorage.getItem("opspilot-theme");
     return savedTheme === "dark" ? "dark" : "light";
