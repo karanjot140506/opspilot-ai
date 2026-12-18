@@ -1,7 +1,6 @@
-
 import { getAuthToken } from "./authStorage";
 
-const API_BASE_URL = "/api/ai";
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL || ""}/api/ai`;
 
 export async function resolveIncident(
   incidentId: number
@@ -25,7 +24,7 @@ export async function resolveIncident(
   const report = await response.text();
 
   if (!response.ok) {
-    throw new Error(report || "Unable to generate incident resolution.");
+    throw new Error(report || `Unable to generate incident resolution (HTTP ${response.status}).`);
   }
 
   return report;
