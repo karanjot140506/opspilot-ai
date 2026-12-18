@@ -29,7 +29,26 @@ public class KnowledgeAnswerService {
                 searchService.search(question, 5);
 
         if (results.isEmpty()) {
-            return "I could not find relevant information in the OpsPilot knowledge base. Please upload relevant documentation or historical incidents.";
+            return chatClient.prompt()
+                    .system("""
+                            You are OpsPilot AI, an expert IT operations
+                            and Site Reliability Engineering assistant.
+
+                            The OpsPilot knowledge base returned no relevant
+                            documents for this question. Provide GENERAL,
+                            industry-standard troubleshooting guidance only.
+
+                            Rules:
+                            1. Start by clearly stating: "General guidance — no matching OpsPilot documentation was found."
+                            2. Never claim that a step, policy, system, vendor, or configuration is specific to this organization.
+                            3. Do not invent internal hostnames, dashboards, credentials, owners, or architecture.
+                            4. Give a practical, ordered checklist with safe diagnostic steps.
+                            5. Include relevant cautions before any disruptive action.
+                            6. Ask for sanitized error codes/log excerpts when more detail is needed.
+                            """)
+                    .user(question)
+                    .call()
+                    .content();
         }
 
         String context = results.stream()
