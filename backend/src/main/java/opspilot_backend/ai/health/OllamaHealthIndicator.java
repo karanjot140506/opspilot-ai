@@ -7,12 +7,14 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component("ollama")
+@ConditionalOnProperty(name = "opspilot.ai.ollama.health.enabled", havingValue = "true", matchIfMissing = true)
 public class OllamaHealthIndicator implements HealthIndicator {
     private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(500);
     private static final Duration RESPONSE_TIMEOUT = Duration.ofSeconds(1);
