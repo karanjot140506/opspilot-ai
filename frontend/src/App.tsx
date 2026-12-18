@@ -1701,6 +1701,23 @@ function App() {
   });
 
   useEffect(() => {
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+    if (!apiBaseUrl) return;
+
+    // Wake the Render backend while the landing page is loading, before the user submits login.
+    const controller = new AbortController();
+    fetch(`${apiBaseUrl}/actuator/health/liveness`, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+    }).catch(() => {
+      // The login request will show a useful error if the backend is unavailable.
+    });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("opspilot-theme", theme);
   }, [theme]);
