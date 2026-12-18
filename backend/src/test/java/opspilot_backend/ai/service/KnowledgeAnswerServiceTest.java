@@ -38,8 +38,9 @@ class KnowledgeAnswerServiceTest {
         when(searchService.search("How to restore database connection", 5)).thenReturn(List.of(
                 result(1, 4, "Database recovery", 2, "Restart the database service.")));
 
-        assertEquals("The documented recovery is to restart the service.",
-                service.askQuestion("How to restore database connection"));
+        String answer = service.askQuestion("How to restore database connection");
+
+        assertTrue(answer.endsWith("Answer based on your OpsPilot knowledge base."));
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
         verify(request).user(prompt.capture());
         assertTrue(prompt.getValue().contains("Source: Database recovery"));
@@ -50,12 +51,18 @@ class KnowledgeAnswerServiceTest {
     }
 
     @Test
-    void noResultsReturnsExistingDeterministicResponseWithoutCallingModel() {
+    void labelsGeneralFallbackAsNotVerifiedAgainstInternalDocumentation() {
         when(searchService.search("Unsupported question", 5)).thenReturn(List.of());
 
-        assertEquals("I could not find relevant information in the OpsPilot knowledge base. Please upload relevant documentation or historical incidents.",
-                service.askQuestion("Unsupported question"));
-        verifyNoInteractions(chatClient);
+        String answer = service.askQuestion("Unsupported question");
+
+        assertTrue(answer.contains("The documented recovery is to restart the service."));
+        assertTrue(answer.endsWith(
+                "General AI guidance — not verified against your internal documentation."));
+        ArgumentCaptor<String> systemPrompt = ArgumentCaptor.forClass(String.class);
+        verify(request).system(systemPrompt.capture());
+        assertTrue(systemPrompt.getValue().contains("no matching OpsPilot documentation"));
+        verify(request).call();
     }
 
     @Test

@@ -1,4 +1,3 @@
-
 package opspilot_backend.ai.service;
 
 import opspilot_backend.ai.repository.KnowledgeSearchRepository.KnowledgeSearchResult;
@@ -11,6 +10,11 @@ import java.util.stream.Collectors;
 
 @Service
 public class KnowledgeAnswerService {
+
+    private static final String GENERAL_GUIDANCE_FOOTER =
+            "General AI guidance — not verified against your internal documentation.";
+    private static final String KNOWLEDGE_BASE_FOOTER =
+            "Answer based on your OpsPilot knowledge base.";
 
     private final ChatClient chatClient;
     private final KnowledgeSearchService searchService;
@@ -29,7 +33,7 @@ public class KnowledgeAnswerService {
                 searchService.search(question, 5);
 
         if (results.isEmpty()) {
-            return chatClient.prompt()
+            String answer = chatClient.prompt()
                     .system("""
                             You are OpsPilot AI, an expert IT operations
                             and Site Reliability Engineering assistant.
@@ -49,6 +53,7 @@ public class KnowledgeAnswerService {
                     .user(question)
                     .call()
                     .content();
+            return appendProvenance(answer, GENERAL_GUIDANCE_FOOTER);
         }
 
         String context = results.stream()
@@ -63,7 +68,7 @@ public class KnowledgeAnswerService {
                 ))
                 .collect(Collectors.joining("\n---\n"));
 
-        return chatClient.prompt()
+        String answer = chatClient.prompt()
                 .system("""
                         You are OpsPilot AI, an expert IT operations
                         and Site Reliability Engineering assistant.
@@ -93,5 +98,13 @@ public class KnowledgeAnswerService {
                         """.formatted(context, question))
                 .call()
                 .content();
+        return appendProvenance(answer, KNOWLEDGE_BASE_FOOTER);
+    }
+
+    private String appendProvenance(String answer, String footer) {
+        if (answer == null || answer.isBlank()) {
+            return footer;
+        }
+        return answer.strip() + "\n\n" + footer;
     }
 }
