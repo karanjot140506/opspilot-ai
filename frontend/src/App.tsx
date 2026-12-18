@@ -1734,7 +1734,10 @@ function App() {
         <LandingPage
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          onSignIn={() => setAuthPage("login")}
+          onSignIn={() => {
+            void warmUpBackend();
+            setAuthPage("login");
+          }}
         />
       );
     }
