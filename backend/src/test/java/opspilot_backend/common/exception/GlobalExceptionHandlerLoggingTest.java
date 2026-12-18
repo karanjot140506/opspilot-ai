@@ -16,12 +16,13 @@ import org.springframework.http.HttpStatus;
 
 class GlobalExceptionHandlerLoggingTest {
     @Test
-    void mapsDependencyTimeoutsToGeneric503WithoutExposingExceptionDetails() {
+    void mapsDependencyTimeoutsToGeneric502WithoutExposingExceptionDetails() {
         String sensitive = "internal-ollama-url-and-prompt";
         var response = new GlobalExceptionHandler().handleAiDependencyFailure(
                 new ResourceAccessException(sensitive), new MockHttpServletRequest("POST", "/api/knowledge/ask"));
-        assertEquals(503, response.getStatusCode().value());
-        assertEquals("An AI service is temporarily unavailable.", response.getBody().message());
+        assertEquals(502, response.getStatusCode().value());
+        assertEquals("The AI provider rejected or could not complete the request. Please try again later.",
+                response.getBody().message());
         assertFalse(response.getBody().message().contains(sensitive));
     }
 
@@ -29,7 +30,7 @@ class GlobalExceptionHandlerLoggingTest {
     void mapsUpstreamServerErrorsButKeepsClientAndProgrammingErrorsAsServerErrors() {
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
         var request = new MockHttpServletRequest("POST", "/api/ai/diagnose");
-        assertEquals(503, handler.handleAiDependencyFailure(
+        assertEquals(502, handler.handleAiDependencyFailure(
                 HttpServerErrorException.create(HttpStatus.BAD_GATEWAY, "upstream", null, null, null), request)
                 .getStatusCode().value());
         assertEquals(500, handler.handleAiDependencyFailure(
