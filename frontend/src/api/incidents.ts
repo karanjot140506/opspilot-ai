@@ -27,9 +27,8 @@ export interface CreateIncidentRequest {
   serviceName: string;
   priority: string;
 }
-
-const API_BASE_URL = "/api/incidents";
-const BASE_URL = "";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE_URL = `${BASE_URL}/api/incidents`;
 
 function authHeaders(): HeadersInit {
   const token = getAuthToken();
