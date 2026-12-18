@@ -470,7 +470,7 @@ export default function AIAssistant({
                 />
 
                 <div className="ai-input-footer">
-                  <span>AI responses are grounded in retrieved knowledge.</span>
+                  <span>AI checks your OpsPilot knowledge base first. If no relevant document is found, the answer is labeled as general AI guidance.</span>
 
                   <button type="submit" disabled={!question.trim() || loading}>
                     {loading ? "Thinking..." : "Ask AI ↗"}
