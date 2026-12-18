@@ -10,6 +10,8 @@ import opspilot_backend.incident.service.IncidentNotFoundException;
 import opspilot_backend.ai.service.AiDependencyFailure;
 import opspilot_backend.ai.service.EmbeddingGenerationException;
 
+import com.google.genai.errors.ApiException;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -146,18 +148,36 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler({ResourceAccessException.class, RestClientResponseException.class,
-            TransientAiException.class, EmbeddingGenerationException.class})
+    @ExceptionHandler({ApiException.class, ResourceAccessException.class,
+            RestClientResponseException.class, TransientAiException.class,
+            EmbeddingGenerationException.class})
     public ResponseEntity<ApiErrorResponse> handleAiDependencyFailure(
             RuntimeException ex,
             HttpServletRequest request) {
         if (AiDependencyFailure.causedByDependencyFailure(ex)
                 || (ex instanceof EmbeddingGenerationException embeddingException
                     && embeddingException.isDependencyFailure())) {
-            return buildResponse(HttpStatus.SERVICE_UNAVAILABLE,
-                    "An AI service is temporarily unavailable.", request, null);
+            logAiProviderFailure(ex);
+            return buildResponse(HttpStatus.BAD_GATEWAY,
+                    "The AI provider rejected or could not complete the request. Please try again later.",
+                    request, null);
         }
         return handleGeneralException(ex, request);
+    }
+
+    private void logAiProviderFailure(Throwable failure) {
+        Throwable current = failure;
+        while (current != null) {
+            if (current instanceof ApiException apiException) {
+                log.warn("Google GenAI request failed (providerStatus={}, providerCode={}, correlationId={})",
+                        apiException.status(), apiException.code(),
+                        MDC.get(CorrelationIdFilter.MDC_KEY));
+                return;
+            }
+            current = current.getCause();
+        }
+        log.warn("AI provider request failed (correlationId={})",
+                MDC.get(CorrelationIdFilter.MDC_KEY));
     }
 
     @ExceptionHandler(Exception.class)
