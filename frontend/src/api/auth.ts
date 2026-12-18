@@ -18,6 +18,10 @@ export function warmUpBackend(): Promise<void> {
       .then(() => undefined)
       .catch(() => {
         // Do not block authentication if the health endpoint is unavailable.
+      })
+      .finally(() => {
+        // Keep only an in-flight request; a later login must be able to wake
+        // the backend again if the service has gone idle in the meantime.
         backendWarmup = null;
       });
   }
