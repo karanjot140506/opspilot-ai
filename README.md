@@ -368,7 +368,7 @@ sequenceDiagram
 ### Retrieval details
 
 - A question embedding is generated using the active embedding provider.
-- The repository orders chunks by pgvector cosine distance using the PostgreSQL <=> operator.
+- The repository orders chunks by pgvector cosine distance using the PostgreSQL &lt;=&gt; operator.
 - The service requests a bounded candidate pool, filters by a configured similarity threshold of **0.60**, and returns up to **5** relevant chunks for the answer.
 - The chat model receives the question and retrieved document context.
 - If retrieval returns no matching chunks, the system switches to a separate general-guidance prompt and labels the answer accordingly.
